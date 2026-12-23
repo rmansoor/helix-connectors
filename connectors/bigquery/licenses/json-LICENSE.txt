@@ -1,0 +1,4 @@
+org.json:json:20260719 (Public Domain)
+Source: https://raw.githubusercontent.com/stleary/JSON-java/master/LICENSE
+
+Public Domain.

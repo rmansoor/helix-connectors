@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-641: Google BigQuery, a native connector on com.google.cloud:google-cloud-bigquery (Apache-2.0). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-bigquery</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Google BigQuery</name>
+
+  <properties>
+    <connector.id>bigquery</connector.id>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>com.google.cloud</groupId>
+      <artifactId>google-cloud-bigquery</artifactId>
+      <version>2.80.0</version>
+      <!-- the REST API only: the Storage Read API's transport (gRPC, Arrow, Netty and their native code) is left out.
+           google-cloud-bigquerystorage itself stays: BigQueryImpl names its client classes in method signatures, which
+           the retry helper's reflection loads. The connector never creates a read client. -->
+      <exclusions>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>grpc-google-cloud-bigquerystorage-v1</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>grpc-google-cloud-bigquerystorage-v1beta1</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>grpc-google-cloud-bigquerystorage-v1beta2</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>proto-google-cloud-bigquerystorage-v1</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>proto-google-cloud-bigquerystorage-v1alpha</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>proto-google-cloud-bigquerystorage-v1beta</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>proto-google-cloud-bigquerystorage-v1beta1</artifactId></exclusion>
+        <exclusion><groupId>com.google.api.grpc</groupId><artifactId>proto-google-cloud-bigquerystorage-v1beta2</artifactId></exclusion>
+        <exclusion><groupId>org.apache.arrow</groupId><artifactId>*</artifactId></exclusion>
+        <exclusion><groupId>com.google.api</groupId><artifactId>gax-grpc</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-alts</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-auth</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-core</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-googleapis</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-inprocess</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-netty-shaded</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-protobuf</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-protobuf-lite</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-stub</artifactId></exclusion>
+        <exclusion><groupId>io.grpc</groupId><artifactId>grpc-util</artifactId></exclusion>
+        <exclusion><groupId>org.conscrypt</groupId><artifactId>conscrypt-openjdk-uber</artifactId></exclusion>
+        <exclusion><groupId>io.netty</groupId><artifactId>*</artifactId></exclusion>
+        <exclusion><groupId>com.google.flatbuffers</groupId><artifactId>flatbuffers-java</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <!-- the connector SPI: the host gives it (ConnectorRegistry.SHARED_PACKAGES) -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+</project>

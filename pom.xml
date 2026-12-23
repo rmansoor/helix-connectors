@@ -23,6 +23,7 @@
     <module>connectors/duckdb</module>
     <module>connectors/mysql</module>
     <module>connectors/redshift</module>
+    <module>connectors/bigquery</module>
     <module>connectors/snowflake</module>
   </modules>
 </project>
