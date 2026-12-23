@@ -1,6 +1,7 @@
 package org.pentaho.helix.connectors.bigquery;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -48,9 +49,8 @@ class BigQueryConnectorTest {
       java.util.logging.Level.ALL );
     new BigQueryConnector().open( new ConnectionSettings( Map.of( "project", "kit-project", "emulatorHost",
       "http://127.0.0.1:9" ) ), name -> null, ConnectorContext.of( Duration.ofSeconds( 2 ) ) ).close();
-    for ( java.util.logging.Logger l : BigQueryConnector.HEADER_LOGS ) {
-      assertEquals( java.util.logging.Level.INFO, l.getLevel(), l.getName() );
-    }
+    // CWBA-791: the shared guard holds them, whatever level was set before
+    assertTrue( org.pentaho.helix.connector.spi.HttpHeaderLogs.held() );
   }
 
   @Test
