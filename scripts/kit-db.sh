@@ -27,6 +27,7 @@ case "$db" in
   trino)      image=trinodb/trino:484; port=$((18443 + base)); inner=8443 ;;
   spanner)    image=gcr.io/cloud-spanner-emulator/emulator:1.5.63; port=$((19010 + base)); inner=9010
               rest=$((19020 + base)) ;;
+  opensearch) image=opensearchproject/opensearch:2.19.4; port=$((19200 + base)); inner=9200 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -43,6 +44,10 @@ ready() {
            && docker exec -e TRINO_PASSWORD="$KIT_DB_PASSWORD" "$name" trino --server https://localhost:8443 \
              --insecure --user kit --password --execute "SELECT 1 FROM kit.information_schema.schemata LIMIT 1" \
              >/dev/null 2>&1 ;;
+    opensearch) docker exec "$name" curl -sf --cacert config/root-ca.pem -u "admin:$KIT_DB_PASSWORD" \
+                  "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s" >/dev/null 2>&1 \
+                && { [ -s "$state/opensearch-ca.pem" ] || docker cp "$name:/usr/share/opensearch/config/root-ca.pem" \
+                  "$state/opensearch-ca.pem" >/dev/null 2>&1; } ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -119,6 +124,13 @@ CFG
           -v "$t/password-authenticator.properties:/etc/trino/password-authenticator.properties:ro" \
           -v "$t/password.db:/etc/trino/password.db:ro" -v "$t/server.pem:/etc/trino/server.pem:ro" \
           -v "$t/catalog/kit.properties:/etc/trino/catalog/kit.properties:ro" "$image" >/dev/null ;;
+      opensearch)
+        # the security plugin's demo certificates (for localhost and 127.0.0.1, its own CA, copied to KIT_DB_CA once
+        # ready) and the admin user; KIT_DB_NAME is unused (indexes are tables)
+        user=admin
+        rm -f "$state/opensearch-ca.pem"
+        docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e discovery.type=single-node \
+          -e OPENSEARCH_INITIAL_ADMIN_PASSWORD="$pw" -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" "$image" >/dev/null ;;
       spanner)
         # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
         user=kit-project
@@ -128,6 +140,7 @@ CFG
     printf 'KIT_DB_HOST=127.0.0.1\nKIT_DB_PORT=%s\nKIT_DB_NAME=kit\nKIT_DB_USER=%s\nKIT_DB_PASSWORD=%s\n' \
       "$port" "$user" "$pw" > "$envf"
     [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
+    [ "$db" = opensearch ] && printf 'KIT_DB_CA=%s\n' "$state/opensearch-ca.pem" >> "$envf"
     export KIT_DB_PASSWORD="$pw"
     for _ in $(seq 1 90); do ready && break; sleep 2; done
     ready || { echo "$db didn't become ready" >&2; docker logs "$name" 2>&1 | tail -20 >&2; exit 1; }
@@ -141,6 +154,7 @@ CFG
       docker network rm "$name-net" >/dev/null 2>&1 || true
       rm -rf "$state/trino"
     fi
+    [ "$db" = opensearch ] && rm -f "$state/opensearch-ca.pem"
     rm -f "$envf" ;;
   *) echo "start, stop or env" >&2; exit 2 ;;
 esac

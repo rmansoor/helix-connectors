@@ -1,0 +1,8 @@
+NOTICE of commons-logging:commons-logging:1.2, as inside commons-logging-1.2.jar:
+
+==== META-INF/NOTICE.txt
+Apache Commons Logging
+Copyright 2003-2014 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
