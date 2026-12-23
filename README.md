@@ -16,6 +16,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `docs/duckdb.md` | DuckDB: the DuckDB folder, what a connection may reach, memory and threads |
 | `docs/redshift.md` | Amazon Redshift: settings, what isn't in this version (IAM sign-in), and why the kit needs a real Redshift |
 | `docs/snowflake.md` | Snowflake: settings, what the wrapper turns off, the shaded driver's licences |
+| `docs/databricks.md` | Databricks: settings, what the wrapper turns off, the shaded driver's licences |
 | `docs/mysql.md` | MySQL, MariaDB and SingleStore: drivers the customer installs, and how the tests get one |
 | `docs/bigquery.md` | Google BigQuery: a native connector, its service account key, reads, writes and the emulator |
 

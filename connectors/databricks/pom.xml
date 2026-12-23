@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-640: Databricks on com.databricks:databricks-jdbc (Apache License, Version 2.0). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-databricks</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Databricks</name>
+
+  <properties>
+    <connector.id>databricks</connector.id>
+    <!-- The driver is one shaded jar whose POM lists no dependencies, so the gate sees only its own Apache-2.0. The
+    parts inside it are in licenses/databricks-jdbc-THIRD-PARTY.txt; none is Category B; org.json (Public Domain) and
+    jts-core (EDL-1.0 taken) are recorded in licenses/EXCEPTIONS.md. -->
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
+      <groupId>com.databricks</groupId>
+      <artifactId>databricks-jdbc</artifactId>
+      <version>3.5.0</version>
+    </dependency>
+  </dependencies>
+</project>

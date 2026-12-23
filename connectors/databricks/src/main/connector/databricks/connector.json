@@ -1,0 +1,39 @@
+{
+  "descriptorVersion": 1,
+  "id": "databricks",
+  "name": "Databricks",
+  "description": "Databricks SQL warehouses and clusters, signing in with a personal access token or a service principal.",
+  "category": "lakehouse",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.databricks.HelixDatabricksDriver",
+    "urlTemplate": "jdbc:databricks://{host}:{port}/{database}",
+    "urlPrefixes": ["jdbc:databricks:"],
+    "kettleType": "DATABRICKS",
+    "platformDialect": "MYSQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": { "source": "bundled", "nativeCode": true },
+  "properties": [
+    { "name": "host", "label": "Workspace host", "type": "string", "required": true, "group": "basic",
+      "help": "For example adb-1234567890123456.7.azuredatabricks.net or dbc-a1b2c3d4-e5f6.cloud.databricks.com." },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": 443, "group": "basic" },
+    { "name": "httpPath", "label": "HTTP path", "type": "string", "required": true, "group": "basic",
+      "help": "The SQL warehouse's or cluster's HTTP path, for example /sql/1.0/warehouses/abc123def456." },
+    { "name": "ConnCatalog", "label": "Catalog", "type": "string", "group": "basic",
+      "help": "The Unity Catalog catalog; empty uses the workspace default." },
+    { "name": "database", "label": "Schema", "type": "string", "required": true, "default": "default", "group": "basic" },
+    { "name": "user", "label": "User", "type": "string", "default": "token", "group": "auth",
+      "help": "token, for a personal access token." },
+    { "name": "password", "label": "Personal access token", "type": "string", "secret": true, "group": "auth" },
+    { "name": "OAuth2ClientId", "label": "Service principal client id", "type": "string", "group": "auth" },
+    { "name": "OAuth2Secret", "label": "Service principal secret", "type": "string", "secret": true, "group": "auth" },
+    { "name": "socketTimeout", "label": "Socket timeout (seconds)", "type": "int", "default": 900, "group": "advanced" }
+  ],
+  "auth": [
+    { "id": "token", "label": "Personal access token", "properties": ["user", "password"] },
+    { "id": "oauth-client-credentials", "label": "Service principal (OAuth)", "properties": ["OAuth2ClientId", "OAuth2Secret"] }
+  ],
+  "capabilities": ["read", "write", "replace", "browse", "sql", "test", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 60, "queryTimeoutSeconds": 3600, "fetchSize": 10000, "maxPoolSize": 20 }
+}
