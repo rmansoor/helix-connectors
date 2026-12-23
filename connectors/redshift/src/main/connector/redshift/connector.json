@@ -1,0 +1,133 @@
+{
+  "descriptorVersion": 1,
+  "id": "redshift",
+  "name": "Amazon Redshift",
+  "description": "Amazon Redshift provisioned clusters and Redshift Serverless, signing in with a database user and password.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.amazon.redshift.Driver",
+    "urlTemplate": "jdbc:redshift://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:redshift:"
+    ],
+    "kettleType": "REDSHIFT",
+    "platformDialect": "POSTGRESQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 5439,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "ssl",
+      "label": "Use TLS",
+      "type": "bool",
+      "default": true,
+      "group": "advanced"
+    },
+    {
+      "name": "sslmode",
+      "label": "TLS check",
+      "type": "enum",
+      "values": [
+        "verify-ca",
+        "verify-full"
+      ],
+      "group": "advanced",
+      "help": "Empty checks the server's certificate (verify-ca); verify-full also checks its name.",
+      "showWhen": {
+        "property": "ssl",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "name": "loginTimeout",
+      "label": "Sign-in timeout (seconds)",
+      "type": "int",
+      "default": 10,
+      "group": "advanced",
+      "help": "How long to wait for the cluster to accept the sign-in before giving up."
+    },
+    {
+      "name": "socketTimeout",
+      "label": "Read timeout (seconds)",
+      "type": "int",
+      "default": 0,
+      "group": "advanced",
+      "help": "0 waits as long as a query runs."
+    },
+    {
+      "name": "ApplicationName",
+      "label": "Application name",
+      "type": "string",
+      "default": "Helix",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
