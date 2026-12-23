@@ -1,0 +1,21 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-postgresql",
+  "name": "PostgreSQL connector",
+  "description": "PostgreSQL, CockroachDB, AlloyDB, Greenplum and YugabyteDB through the PostgreSQL JDBC driver (BSD-2-Clause, bundled).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "alloydb",
+      "cockroachdb",
+      "greenplum",
+      "postgresql"
+    ]
+  }
+}
