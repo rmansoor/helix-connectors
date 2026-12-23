@@ -1,0 +1,8 @@
+NOTICE of org.apache.httpcomponents:httpclient:4.5.14, as inside httpclient-4.5.14.jar:
+
+==== META-INF/NOTICE
+Apache HttpClient
+Copyright 1999-2022 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).

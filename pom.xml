@@ -30,5 +30,6 @@
     <module>connectors/bigquery-jdbc</module>
     <module>connectors/spanner</module>
     <module>connectors/mongodb</module>
+    <module>connectors/opensearch</module>
   </modules>
 </project>

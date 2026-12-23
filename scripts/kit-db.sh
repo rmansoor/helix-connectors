@@ -9,8 +9,9 @@
 # no sign-in, so its KIT_DB_PASSWORD is unused), trino (Trino over HTTPS with password sign-in, its catalog "kit" on a
 # PostgreSQL next to it; KIT_DB_CA is its self-signed certificate), spanner (Google's Apache-2.0 Cloud Spanner emulator,
 # gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
-# mongodb (MongoDB 8.2 with a root user kit, signing in against admin) (see the case below). KIT_DB_PORT_BASE moves the
-# host ports.
+# mongodb (MongoDB 8.2 with a root user kit, signing in against admin), opensearch (OpenSearch 2.19 over HTTPS with its
+# security plugin's demo certificates, user admin; KIT_DB_CA is its CA) (see the case below). KIT_DB_PORT_BASE moves
+# the host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,6 +29,7 @@ case "$db" in
   spanner)    image=gcr.io/cloud-spanner-emulator/emulator:1.5.63; port=$((19010 + base)); inner=9010
               rest=$((19020 + base)) ;;
   mongodb)    image=mongo:8.2; port=$((17017 + base)); inner=27017 ;;
+  opensearch) image=opensearchproject/opensearch:2.19.4; port=$((19200 + base)); inner=9200 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -47,6 +49,10 @@ ready() {
     mongodb) docker logs "$name" 2>&1 | grep "MongoDB init process complete" >/dev/null \
              && docker exec "$name" mongosh --quiet -u kit -p "$KIT_DB_PASSWORD" --authenticationDatabase admin \
                --eval 'db.runCommand({ping: 1}).ok' >/dev/null 2>&1 ;;
+    opensearch) docker exec "$name" curl -sf --cacert config/root-ca.pem -u "admin:$KIT_DB_PASSWORD" \
+                  "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s" >/dev/null 2>&1 \
+                && { [ -s "$state/opensearch-ca.pem" ] || docker cp "$name:/usr/share/opensearch/config/root-ca.pem" \
+                  "$state/opensearch-ca.pem" >/dev/null 2>&1; } ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -127,6 +133,13 @@ CFG
         # a root user "kit" in admin; KIT_DB_NAME is the database the fixture uses
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e MONGO_INITDB_ROOT_USERNAME=kit \
           -e MONGO_INITDB_ROOT_PASSWORD="$pw" "$image" >/dev/null ;;
+      opensearch)
+        # the security plugin's demo certificates (for localhost and 127.0.0.1, its own CA, copied to KIT_DB_CA once
+        # ready) and the admin user; KIT_DB_NAME is unused (indexes are tables)
+        user=admin
+        rm -f "$state/opensearch-ca.pem"
+        docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e discovery.type=single-node \
+          -e OPENSEARCH_INITIAL_ADMIN_PASSWORD="$pw" -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" "$image" >/dev/null ;;
       spanner)
         # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
         user=kit-project
@@ -136,6 +149,7 @@ CFG
     printf 'KIT_DB_HOST=127.0.0.1\nKIT_DB_PORT=%s\nKIT_DB_NAME=kit\nKIT_DB_USER=%s\nKIT_DB_PASSWORD=%s\n' \
       "$port" "$user" "$pw" > "$envf"
     [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
+    [ "$db" = opensearch ] && printf 'KIT_DB_CA=%s\n' "$state/opensearch-ca.pem" >> "$envf"
     export KIT_DB_PASSWORD="$pw"
     for _ in $(seq 1 90); do ready && break; sleep 2; done
     ready || { echo "$db didn't become ready" >&2; docker logs "$name" 2>&1 | tail -20 >&2; exit 1; }
@@ -149,6 +163,7 @@ CFG
       docker network rm "$name-net" >/dev/null 2>&1 || true
       rm -rf "$state/trino"
     fi
+    [ "$db" = opensearch ] && rm -f "$state/opensearch-ca.pem"
     rm -f "$envf" ;;
   *) echo "start, stop or env" >&2; exit 2 ;;
 esac

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-650: OpenSearch on org.opensearch.driver:opensearch-sql-jdbc (The Apache License, Version 2.0). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-opensearch</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: OpenSearch</name>
+
+  <properties>
+    <connector.id>opensearch</connector.id>
+    <!-- Category-B: the Public Suffix List (MPL-2.0) inside httpclient, recorded in licenses/EXCEPTIONS.md -->
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
+      <groupId>org.opensearch.driver</groupId>
+      <artifactId>opensearch-sql-jdbc</artifactId>
+      <version>1.4.0.1</version>
+      <exclusions>
+        <!-- only for AWS SigV4 sign-in, which would use the server's own AWS identity; the wrapper refuses it -->
+        <exclusion>
+          <groupId>com.amazonaws</groupId>
+          <artifactId>aws-java-sdk-core</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+    <!-- the driver's own (2023) versions have known vulnerabilities; the same APIs, current releases -->
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.18.13</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.httpcomponents</groupId>
+      <artifactId>httpclient</artifactId>
+      <version>4.5.14</version>
+    </dependency>
+  </dependencies>
+</project>
