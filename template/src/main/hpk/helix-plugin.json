@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-__ID__",
+  "name": "__NAME__ connector",
+  "description": "__NAME__ through __DRIVER_ARTIFACT__ (__DRIVER_LICENCE__).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": { "helix": ">=1.0.0-0 <2.0.0" },
+  "provides": { "connectors": ["__ID__"] }
+}

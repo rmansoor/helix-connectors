@@ -1,0 +1,145 @@
+name: helix-connectors
+
+# Builds every connector module (CWBA-630): the licence gate, the package (.hpk, unsigned) and the conformance kit
+# against a real database in Docker (scripts/kit-db.sh), the same way as locally. Every connectors/<id>/ci.json
+# ({"db": "postgres"}, or "none") is one job. helix-plugin-core and its kit come from GitHub Packages, which asks for a token even
+# for public packages: the run's own GITHUB_TOKEN (packages: read) is enough.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helix-connectors-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # No jar is ever committed, and the scripts' own checks hold.
+  repository:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: No jars in the repository
+        run: |
+          if git ls-files | grep -iE '\.(jar|zip|hpk)$'; then
+            echo "::error::Jars, zips and packages are never committed: drivers come from Maven at build time"; exit 1
+          fi
+      - name: Scripts
+        run: |
+          bash -n scripts/kit-db.sh scripts/new-connector.sh
+          python3 -m py_compile scripts/assemble.py scripts/check-licences.py
+      - name: Connectors
+        id: plan
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import glob, json, os
+          jobs = []
+          for p in sorted(glob.glob('connectors/*/ci.json')):
+              jobs.append({'id': os.path.basename(os.path.dirname(p)), 'db': json.load(open(p)).get('db', 'none')})
+          print('matrix=' + json.dumps({'include': jobs}))
+          print('any=' + ('true' if jobs else 'false'))
+          PY
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      any: ${{ steps.plan.outputs.any }}
+
+  connector:
+    needs: repository
+    if: ${{ needs.repository.outputs.any == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.repository.outputs.matrix) }}
+    name: ${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Write Maven settings
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'XML'
+          <settings>
+            <servers>
+              <server>
+                <id>github-packages</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          XML
+      - name: Test database
+        if: ${{ matrix.db != 'none' }}
+        env:
+          DB: ${{ matrix.db }}
+        run: |
+          scripts/kit-db.sh "$DB" start
+          scripts/kit-db.sh "$DB" env | sed 's/^export //' | while IFS= read -r line; do
+            case "$line" in KIT_DB_PASSWORD=*) echo "::add-mask::${line#*=}";; esac
+            echo "$line" >> "$GITHUB_ENV"
+          done
+      - name: Build (licence gate and package parts)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ID: ${{ matrix.id }}
+        run: mvn -B -ntp -U -pl "connectors/$ID" -am package -DskipTests
+      - name: Package (.hpk, unsigned)
+        id: hpk
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@main
+        with:
+          manifest: connectors/${{ matrix.id }}/src/main/hpk/helix-plugin.json
+          server: connectors/${{ matrix.id }}/target/server
+          sbom: connectors/${{ matrix.id }}/target/bom.json
+          out: ${{ runner.temp }}/hpk
+      - name: Conformance kit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ID: ${{ matrix.id }}
+          HPK: ${{ steps.hpk.outputs.package }}
+        run: mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK"
+      - name: Results
+        if: ${{ !cancelled() }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          lines = []
+          for p in sorted(glob.glob('connectors/*/target/failsafe-reports/TEST-*.xml')):
+              for c in ET.parse(p).getroot().findall('testcase'):
+                  state = 'failed' if c.find('failure') is not None or c.find('error') is not None else \
+                      'skipped' if c.find('skipped') is not None else 'passed'
+                  lines.append(f"| {c.get('name')} | {state} |")
+          out = '| Check | Result |\n|---|---|\n' + '\n'.join(lines) + '\n'
+          print(out)
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(out)
+          PY
+      - name: Stop the database
+        if: ${{ always() && matrix.db != 'none' }}
+        env:
+          DB: ${{ matrix.db }}
+        run: scripts/kit-db.sh "$DB" stop
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: connector-${{ matrix.id }}
+          path: |
+            ${{ steps.hpk.outputs.package }}
+            connectors/${{ matrix.id }}/target/bom.json
+            connectors/${{ matrix.id }}/target/THIRD-PARTY.txt
+            connectors/${{ matrix.id }}/target/failsafe-reports/
+          retention-days: 14
+          if-no-files-found: warn

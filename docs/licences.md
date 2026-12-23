@@ -1,0 +1,44 @@
+# Which drivers may ship, and how the build enforces it
+
+The user's decisions of 2026-12-22. The table of every driver, with its exact version, licence source and call, is
+on Confluence: "Connector drivers: licences and what ships" (HELIX space).
+
+## The rule
+
+1. **Ship** a driver when it and every jar it needs at run time are under Apache-2.0, BSD-2-Clause, BSD-3-Clause, MIT
+   or Public Domain.
+2. **Ship, with a record**, when a vendor's own Apache-2.0 driver bundles **unmodified** third-party parts under EPL,
+   MPL, CDDL or CC-BY. These are the Apache Software Foundation's "Category B" licences, allowed in binary form
+   (https://www.apache.org/legal/resolved.html). For each such part:
+   - its licence text goes in `licenses/<LICENCE-ID>.txt`, and its notices in the connector's NOTICE file;
+   - it gets a row in `licenses/EXCEPTIONS.md`;
+   - when the part is dual-licensed (for example "CDDL-1.1 or GPL-2.0 with the Classpath Exception"), the row records
+     that Helix takes the non-GPL option.
+3. **Customer-installed** for GPL, LGPL and vendor-licensed drivers (MySQL Connector/J, MariaDB Connector/J,
+   SingleStore, Oracle, SAP HANA, DB2, Teradata, Exasol, Elasticsearch, Jaybird, jTDS). The connector ships without
+   them (`"driver": {"source": "customer"}`), and the administrator installs the driver (CWBA-772). No such jar is ever
+   committed, built into a package or downloaded by the server.
+4. **Ask** (don't ship, until the user decides) when a part is GPL-only (even with the Classpath Exception), or the
+   licence isn't OSI-approved, or it is unclear: Presto (JOL), Athena (AWS IP License), Vertica (Vertica Client
+   License), Pinot, H2 and MonetDB.
+
+## The checks
+
+| Check | Where | Fails when |
+|---|---|---|
+| Licence gate | `license-maven-plugin` in `connector-parent` (prepare-package) | a runtime dependency's licence isn't in `licence.allowed`, plus the module's `licence.extra` |
+| Category-B record | `scripts/check-licences.py` | `licence.extra` names a licence that isn't Category B, or that `EXCEPTIONS.md` doesn't record; or `EXCEPTIONS.md` names a licence that isn't Category B, or whose text is missing |
+| Licence texts | `scripts/check-licences.py` | a jar in `lib/` has no `<artifact>-LICENSE*` in `licenses/` |
+| Never-bundled drivers | `scripts/check-licences.py` | a jar in `lib/` is a known GPL, LGPL or vendor driver |
+| No jars committed | `build.yml` job `repository` | `git ls-files` lists a `.jar`, `.zip` or `.hpk` |
+
+### `licenses/EXCEPTIONS.md` format
+
+```
+| Part | Where | Licence taken | Other option not taken | Why it may ship |
+|---|---|---|---|---|
+| jakarta.annotation-api (unmodified) | shaded in trino-jdbc-484.jar | EPL-2.0 | GPL-2.0 with Classpath Exception | Category B, binary, inside the vendor's Apache-2.0 driver (user decision 2026-12-22) |
+```
+
+A part that is a jar of its own in `lib/` (not shaded) also needs `licence.extra` in the module's pom, for example
+`<licence.extra>|CDDL-1.1</licence.extra>`, so the Maven gate lets it through.

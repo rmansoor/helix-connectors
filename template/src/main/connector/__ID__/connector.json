@@ -1,0 +1,29 @@
+{
+  "descriptorVersion": 1,
+  "id": "__ID__",
+  "name": "__NAME__",
+  "description": "__NAME__.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "__DRIVER_CLASS__",
+    "urlTemplate": "__URL_TEMPLATE__",
+    "urlPrefixes": ["__URL_PREFIX__"],
+    "kettleType": "GENERIC",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": { "source": "bundled" },
+  "properties": [
+    { "name": "host", "label": "Host", "type": "string", "required": true, "group": "basic" },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": __PORT__, "group": "basic" },
+    { "name": "database", "label": "Database", "type": "string", "required": true, "group": "basic" },
+    { "name": "user", "label": "User", "type": "string", "required": true, "group": "auth" },
+    { "name": "password", "label": "Password", "type": "string", "secret": true, "group": "auth" }
+  ],
+  "auth": [
+    { "id": "password", "label": "User and password", "properties": ["user", "password"] }
+  ],
+  "capabilities": ["read", "write", "browse", "sql", "test"],
+  "limits": { "connectTimeoutSeconds": 15, "queryTimeoutSeconds": 3600, "fetchSize": 1000, "maxPoolSize": 20 }
+}

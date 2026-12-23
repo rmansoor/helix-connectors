@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!--
+  The shared build of every connector module (CWBA-630). A connector module sets the property connector.id (its
+  main connector, which the conformance kit tests) and adds
+  its driver as a dependency; this parent then lays out the package's server/ part in target/server:
+
+    target/server/plugin.xml                              from src/main/hpk/plugin.xml
+    target/server/connectors/<id>/connector.json, *.svg   from src/main/connector/<id>/ (one folder per connector:
+                                                          a family such as PostgreSQL + CockroachDB shares one driver)
+    target/server/connectors/<id>/lib/*.jar               the driver and its runtime dependencies (each connector)
+    target/server/connectors/<id>/licenses/               from licenses/ (a licence text for every jar in lib/)
+    target/bom.json                                       CycloneDX SBOM of the jars
+
+  scripts/assemble.py lays this out and runs the licence check on each connector.
+
+  Licence gate (docs/licences.md): every runtime dependency must be under Apache-2.0, BSD, MIT or Public Domain. A
+  module may add, in licence.extra, only the licences of unmodified third-party parts a vendor's Apache-2.0 driver
+  bundles (EPL, MPL, CDDL, CC-BY: ASF Category B in binary form, user decision 2026-12-22), with the reason in
+  licenses/EXCEPTIONS.md. scripts/check-licences.py checks the texts and refuses known GPL/LGPL/vendor drivers.
+
+  The conformance kit (helix-plugin-core connector-testkit) runs as integration tests (*IT) in verify, only when
+  KIT_DB_HOST is set (scripts/kit-db.sh starts a database and prints the variables).
+  -->
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.pentaho.helix.connectors</groupId>
+  <artifactId>connector-parent</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Helix connectors: shared build</name>
+  <url>https://github.com/rmansoor/helix-connectors</url>
+
+  <licenses>
+    <license>
+      <name>Apache License, Version 2.0</name>
+      <url>https://www.apache.org/licenses/LICENSE-2.0</url>
+    </license>
+  </licenses>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <maven.compiler.release>17</maven.compiler.release>
+    <helix-plugin-core.version>0.1.0-SNAPSHOT</helix-plugin-core.version>
+    <junit.version>5.10.2</junit.version>
+    <!-- set by each connector module -->
+    <connector.id />
+    <connector.server>${project.build.directory}/server</connector.server>
+    <connector.dir>${connector.server}/connectors/${connector.id}</connector.dir>
+    <repo.root>${project.basedir}/../..</repo.root>
+    <!-- '|'-separated: the licences a bundled jar may have (names after the licenseMerges below) -->
+    <licence.allowed>Apache-2.0|MIT|BSD-2-Clause|BSD-3-Clause|Public-Domain</licence.allowed>
+    <!-- a module's Category-B additions, e.g. |CDDL-1.1 ; each needs a line in licenses/EXCEPTIONS.md -->
+    <licence.extra />
+  </properties>
+
+  <repositories>
+    <!-- helix-plugin-core and its conformance kit (GitHub Packages asks for a token even for public packages) -->
+    <repository>
+      <id>github-packages</id>
+      <url>https://maven.pkg.github.com/rmansoor/helix-plugin-core</url>
+      <releases><enabled>true</enabled></releases>
+      <snapshots><enabled>true</enabled></snapshots>
+    </repository>
+  </repositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.pentaho.helix.connectors</groupId>
+      <artifactId>connector-kit-support</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <version>3.2.5</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-failsafe-plugin</artifactId>
+          <version>3.2.5</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
+
+  <profiles>
+    <profile>
+      <!-- the package build, in every connector module (not in this parent itself) -->
+      <id>connector</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/main/hpk/helix-plugin.json</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <!-- JDBC connectors have no code of their own: no empty jar -->
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <version>3.4.1</version>
+            <configuration>
+              <skipIfEmpty>true</skipIfEmpty>
+            </configuration>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-enforcer-plugin</artifactId>
+            <version>3.5.0</version>
+            <executions>
+              <execution>
+                <id>connector-id</id>
+                <goals>
+                  <goal>enforce</goal>
+                </goals>
+                <configuration>
+                  <rules>
+                    <requireProperty>
+                      <property>connector.id</property>
+                      <regex>^[a-z][a-z0-9-]{1,63}$</regex>
+                      <regexMessage>connector.id must be the connector's id (^[a-z][a-z0-9-]{1,63}$)</regexMessage>
+                    </requireProperty>
+                  </rules>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <!-- the licence gate: fails on any runtime dependency whose licence isn't allowed -->
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>license-maven-plugin</artifactId>
+            <version>2.4.0</version>
+            <executions>
+              <execution>
+                <id>licence-gate</id>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>add-third-party</goal>
+                </goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}</outputDirectory>
+                  <thirdPartyFilename>THIRD-PARTY.txt</thirdPartyFilename>
+                  <excludedScopes>test,provided,system</excludedScopes>
+                  <includedLicenses>${licence.allowed}${licence.extra}</includedLicenses>
+                  <failOnBlacklist>true</failOnBlacklist>
+                  <failOnMissing>true</failOnMissing>
+                  <licenseMerges>
+                    <licenseMerge>Apache-2.0|Apache License, Version 2.0|The Apache Software License, Version 2.0|The Apache License, Version 2.0|Apache 2.0|Apache 2|Apache License V2.0|Apache License 2.0|Apache Software License - Version 2.0|ASL 2.0</licenseMerge>
+                    <licenseMerge>MIT|MIT License|The MIT License|MIT license|The MIT License (MIT)</licenseMerge>
+                    <licenseMerge>BSD-2-Clause|BSD 2-Clause License|The BSD 2-Clause License|BSD-2 License</licenseMerge>
+                    <licenseMerge>BSD-3-Clause|BSD 3-clause|New BSD License|BSD New license|The BSD 3-Clause License|Modified BSD License|Revised BSD License|BSD License 3|Go License</licenseMerge>
+                    <licenseMerge>Public-Domain|Public Domain|The JSON License (Public Domain)</licenseMerge>
+                    <licenseMerge>CDDL-1.1|CDDL + GPLv2 with classpath exception|CDDL/GPLv2+CE|CDDL 1.1</licenseMerge>
+                    <licenseMerge>EPL-2.0|EPL 2.0|Eclipse Public License 2.0|Eclipse Public License v. 2.0</licenseMerge>
+                    <licenseMerge>MPL-2.0|MPL 2.0|Mozilla Public License 2.0|Mozilla Public License, Version 2.0</licenseMerge>
+                  </licenseMerges>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-dependency-plugin</artifactId>
+            <version>3.8.1</version>
+            <executions>
+              <execution>
+                <id>connector-lib</id>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>copy-dependencies</goal>
+                </goals>
+                <configuration>
+                  <outputDirectory>${project.build.directory}/connector-lib</outputDirectory>
+                  <includeScope>runtime</includeScope>
+                  <excludeTypes>pom</excludeTypes>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.cyclonedx</groupId>
+            <artifactId>cyclonedx-maven-plugin</artifactId>
+            <version>2.9.1</version>
+            <executions>
+              <execution>
+                <id>sbom</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>makeBom</goal>
+                </goals>
+                <configuration>
+                  <outputFormat>json</outputFormat>
+                  <outputName>bom</outputName>
+                  <includeCompileScope>true</includeCompileScope>
+                  <includeRuntimeScope>true</includeRuntimeScope>
+                  <includeProvidedScope>false</includeProvidedScope>
+                  <includeSystemScope>false</includeSystemScope>
+                  <includeTestScope>false</includeTestScope>
+                  <includeLicenseText>false</includeLicenseText>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <version>3.5.0</version>
+            <executions>
+              <execution>
+                <id>assemble</id>
+                <phase>prepare-package</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <executable>python3</executable>
+                  <arguments>
+                    <argument>${repo.root}/scripts/assemble.py</argument>
+                    <argument>--module</argument>
+                    <argument>${project.basedir}</argument>
+                    <argument>--lib</argument>
+                    <argument>${project.build.directory}/connector-lib</argument>
+                    <argument>--out</argument>
+                    <argument>${connector.server}</argument>
+                    <argument>--extra=${licence.extra}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <!-- the conformance kit needs a test database: scripts/kit-db.sh starts one and prints KIT_DB_* -->
+      <id>conformance</id>
+      <activation>
+        <property>
+          <name>env.KIT_DB_HOST</name>
+        </property>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
+            <executions>
+              <execution>
+                <goals>
+                  <goal>integration-test</goal>
+                  <goal>verify</goal>
+                </goals>
+                <configuration>
+                  <systemPropertyVariables>
+                    <connector.manifest>${project.basedir}/src/main/hpk/helix-plugin.json</connector.manifest>
+                    <connector.server>${connector.server}</connector.server>
+                    <connector.sbom>${project.build.directory}/bom.json</connector.sbom>
+                    <connector.version>${project.version}</connector.version>
+                    <connector.out>${project.build.directory}/hpk</connector.out>
+                  </systemPropertyVariables>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

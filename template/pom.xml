@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- __STORY__: __NAME__ on __DRIVER_GA__ (__DRIVER_LICENCE__). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-__ID__</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: __NAME__</name>
+
+  <properties>
+    <connector.id>__ID__</connector.id>
+    <!-- Category-B licences of unmodified parts the vendor's driver bundles, each recorded in licenses/EXCEPTIONS.md:
+    <licence.extra>|EPL-2.0</licence.extra> -->
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
+      <groupId>__DRIVER_GROUP__</groupId>
+      <artifactId>__DRIVER_ARTIFACT__</artifactId>
+      <version>__DRIVER_VERSION__</version>
+    </dependency>
+  </dependencies>
+</project>

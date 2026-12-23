@@ -1,0 +1,63 @@
+# Helix connectors
+
+Connector plugins for Helix (epic CWBA-616). Each connector lets Helix read and write one kind of database through
+its JDBC driver. Each one is its own small plugin package (`.hpk`) that the Plugin Manager installs, upgrades and
+removes. Drivers load in a class loader of their own, never from `WEB-INF/lib`. The design, and the administrator and
+author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluence (HELIX space, "Connector plugins").
+
+| Folder | What |
+|---|---|
+| `connectors/<id>/` | One connector module, which builds one package. A package may carry a family of connectors that share a driver (PostgreSQL, CockroachDB, AlloyDB, Greenplum) |
+| `connector-parent/` | The shared build: licence gate, package layout, SBOM, conformance kit |
+| `connector-kit-support/` | Test support for the conformance kit (test database from `KIT_DB_*`, the package built from `target/`) |
+| `template/` | What `scripts/new-connector.sh` copies for a new connector |
+| `scripts/` | `new-connector.sh`, `kit-db.sh` (test databases in Docker), `assemble.py` and `check-licences.py` (run by the build) |
+| `docs/licences.md` | Which drivers may ship and how the build enforces it |
+
+## Drivers and licences
+
+A connector bundles its driver only when the driver's licence is permissive: Apache-2.0, BSD, MIT or Public Domain.
+It may also contain unmodified third-party parts under EPL, MPL, CDDL or CC-BY inside a vendor's own Apache-2.0
+driver, when they are recorded; see [docs/licences.md](docs/licences.md). Drivers under GPL, LGPL or a vendor licence
+(MySQL, MariaDB, Oracle, SAP HANA, DB2, Teradata and others) are never in this repository or in a package. Their
+connectors declare `"driver": {"source": "customer"}`, and the customer installs the driver (CWBA-772). The build
+fails on anything else.
+
+## Build and test a connector
+
+Java 17 and Maven 3.9. helix-plugin-core comes from GitHub Packages, which needs a token with `read:packages` in
+`~/.m2/settings.xml` (server id `github-packages`), or a local `mvn install` of helix-plugin-core.
+
+```bash
+scripts/kit-db.sh postgres start          # a throwaway database in Docker, with a generated password
+eval "$(scripts/kit-db.sh postgres env)"  # KIT_DB_HOST, KIT_DB_PORT, ...
+mvn -pl connectors/postgresql -am verify  # licence gate, package parts, conformance kit
+scripts/kit-db.sh postgres stop
+```
+
+Without `KIT_DB_HOST`, `verify` builds and checks the package but skips the kit. `KIT_DB_PORT_BASE=<n>` moves the
+test database's host port when the default one is taken.
+
+## Add a connector
+
+```bash
+scripts/new-connector.sh clickhouse "ClickHouse" com.clickhouse:clickhouse-jdbc:0.11.3 \
+  com.clickhouse.jdbc.ClickHouseDriver 'jdbc:clickhouse://{host}:{port}/{database}' 8123 CWBA-643
+```
+
+Then add the licence texts, the descriptor's properties and capabilities, the conformance test's fixture,
+`connectors/<id>/ci.json` (its test database) and, if it's new, the database in `scripts/kit-db.sh`.
+
+## CI and releases
+
+- `build.yml` runs on every pull request and push. It checks that the repository holds no jars, then for each
+  `connectors/<id>/ci.json` it runs the licence gate, builds the package with helix-plugin-core's `build-hpk` and runs
+  the conformance kit on that package against the connector's database in Docker.
+- `release.yml` is run by hand and releases one connector. It tags `<id>/vX.Y.Z`, signs the package when the signing
+  key is set up, runs the kit on the released package and publishes a GitHub release with the `.hpk` and its SBOM.
+  Releases wait for the user's go.
+
+## Licence
+
+The code in this repository is Apache-2.0 ([LICENSE](LICENSE)). Each package carries the licence texts of the
+third-party jars it bundles in `connectors/<id>/licenses/`.

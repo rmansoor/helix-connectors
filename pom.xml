@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!--
+  helix-connectors (CWBA-630): Helix connector plugins, one Maven module and one .hpk per connector under connectors/.
+  This file only lists the modules; the shared build is connector-parent/pom.xml. Build one connector with
+  mvn -pl connectors/<id> -am verify.
+  -->
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>org.pentaho.helix.connectors</groupId>
+  <artifactId>helix-connectors</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <packaging>pom</packaging>
+  <name>Helix connectors</name>
+
+  <modules>
+    <module>connector-kit-support</module>
+    <module>connector-parent</module>
+    <!-- connectors/<id> modules are added by scripts/new-connector.sh -->
+  </modules>
+</project>

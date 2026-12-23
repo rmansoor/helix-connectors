@@ -1,0 +1,150 @@
+name: release
+
+# Releases ONE connector (CWBA-630): sets its module's version, builds it with the licence gate, packages it with
+# build-hpk, signs it with sign-hpk when the signing key is set up, runs the conformance kit on the package as
+# released (with the signature check when signed), tags <id>/v<version>, and publishes a GitHub release with the .hpk
+# and its SBOM. The module then moves to the next -SNAPSHOT. Run by hand only, and only after the user's go
+# (releases are on hold, 2026-12-16).
+#
+# Signing (decision A5): set the repository variable HELIX_SIGNING_KEY_REF (a cosign key reference in the key service)
+# and the variable HELIX_TRUSTED_KEYS (the public keys file servers trust). Without them the package is released
+# unsigned and says so; servers install it only with allow-unsigned.
+
+on:
+  workflow_dispatch:
+    inputs:
+      connector:
+        description: Connector module (connectors/<id>)
+        required: true
+      version:
+        description: Release version, X.Y.Z
+        required: true
+      next:
+        description: Next development version, X.Y.Z (default patch + 1)
+        required: false
+
+permissions:
+  contents: write
+  packages: read
+  id-token: write
+
+concurrency:
+  group: release-${{ inputs.connector }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Check the inputs
+        env:
+          ID: ${{ inputs.connector }}
+          VERSION: ${{ inputs.version }}
+          NEXT: ${{ inputs.next }}
+        run: |
+          set -euo pipefail
+          [[ $ID =~ ^[a-z][a-z0-9-]{1,63}$ ]] && [ -f "connectors/$ID/pom.xml" ] || { echo "::error::no connectors/$ID"; exit 1; }
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be X.Y.Z"; exit 1; }
+          if [ -z "$NEXT" ]; then IFS=. read -r a b c <<<"$VERSION"; NEXT="$a.$b.$((c + 1))"; fi
+          [[ $NEXT =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::next must be X.Y.Z"; exit 1; }
+          if git ls-remote --exit-code --tags origin "refs/tags/$ID/v$VERSION" >/dev/null; then
+            echo "::error::$ID/v$VERSION is already released"; exit 1
+          fi
+          echo "NEXT=$NEXT" >> "$GITHUB_ENV"
+      - name: Write Maven settings
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'XML'
+          <settings>
+            <servers>
+              <server>
+                <id>github-packages</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          XML
+      - name: Set the release version
+        env:
+          ID: ${{ inputs.connector }}
+          VERSION: ${{ inputs.version }}
+        run: mvn -B -ntp -q -f "connectors/$ID/pom.xml" versions:set -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+      - name: Test database
+        env:
+          ID: ${{ inputs.connector }}
+        run: |
+          db=$(python3 -c "import json;print(json.load(open('connectors/$ID/ci.json')).get('db','none'))")
+          echo "DB=$db" >> "$GITHUB_ENV"
+          [ "$db" = none ] && exit 0
+          scripts/kit-db.sh "$db" start
+          scripts/kit-db.sh "$db" env | sed 's/^export //' | while IFS= read -r line; do
+            case "$line" in KIT_DB_PASSWORD=*) echo "::add-mask::${line#*=}";; esac
+            echo "$line" >> "$GITHUB_ENV"
+          done
+      - name: Build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.connector }}
+        run: mvn -B -ntp -U -pl "connectors/$ID" -am package -DskipTests
+      - name: Package
+        id: hpk
+        uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@main
+        with:
+          manifest: connectors/${{ inputs.connector }}/src/main/hpk/helix-plugin.json
+          version: ${{ inputs.version }}
+          server: connectors/${{ inputs.connector }}/target/server
+          sbom: connectors/${{ inputs.connector }}/target/bom.json
+          out: ${{ runner.temp }}/hpk
+      - name: Sign
+        if: ${{ vars.HELIX_SIGNING_KEY_REF != '' }}
+        uses: rmansoor/helix-plugin-core/.github/actions/sign-hpk@main
+        with:
+          package: ${{ steps.hpk.outputs.package }}
+          key: ${{ vars.HELIX_SIGNING_KEY_REF }}
+      - name: Unsigned
+        if: ${{ vars.HELIX_SIGNING_KEY_REF == '' }}
+        run: |
+          echo "::warning::No signing key set up (HELIX_SIGNING_KEY_REF), so the package is released unsigned"
+      - name: Conformance kit on the released package
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.connector }}
+          HPK: ${{ steps.hpk.outputs.package }}
+          TRUSTED: ${{ vars.HELIX_TRUSTED_KEYS }}
+        run: |
+          extra=()
+          if [ -n "$TRUSTED" ]; then printf '%s\n' "$TRUSTED" > "$RUNNER_TEMP/trusted-keys"; extra=("-Dhelix.connector.trustedKeys=$RUNNER_TEMP/trusted-keys"); fi
+          mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK" "${extra[@]}"
+      - name: Tag, next snapshot and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.connector }}
+          VERSION: ${{ inputs.version }}
+          HPK: ${{ steps.hpk.outputs.package }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qam "$ID $VERSION"
+          git tag "$ID/v$VERSION"
+          mvn -B -ntp -q -f "connectors/$ID/pom.xml" versions:set -DnewVersion="$NEXT-SNAPSHOT" -DgenerateBackupPoms=false
+          git commit -qam "$ID: $NEXT-SNAPSHOT"
+          git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "refs/tags/$ID/v$VERSION"
+          prev=$(git tag --list "$ID/v*" --sort=-v:refname | sed -n 2p)
+          { echo "Connector **$ID** $VERSION."; echo
+            if [ -n "$prev" ]; then git log --oneline "$prev..$ID/v$VERSION" -- "connectors/$ID"; fi
+            echo; echo "Bundled jars and licences: see the SBOM and licenses/ in the package."; } > notes.md
+          cp "connectors/$ID/target/bom.json" "$RUNNER_TEMP/$ID-$VERSION-bom.json"
+          gh release create "$ID/v$VERSION" "$HPK" "$RUNNER_TEMP/$ID-$VERSION-bom.json" --title "$ID $VERSION" \
+            --notes-file notes.md
+      - name: Stop the database
+        if: ${{ always() && env.DB != 'none' && env.DB != '' }}
+        run: scripts/kit-db.sh "$DB" stop
