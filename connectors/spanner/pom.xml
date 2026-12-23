@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-648: Google Cloud Spanner on com.google.cloud:google-cloud-spanner-jdbc (Apache-2.0). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-spanner</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Google Cloud Spanner</name>
+
+  <properties>
+    <connector.id>spanner</connector.id>
+    <!-- Category-B licences of unmodified parts the vendor's driver bundles, each recorded in licenses/EXCEPTIONS.md:
+    <licence.extra>|EPL-2.0</licence.extra> -->
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
+      <groupId>com.google.cloud</groupId>
+      <artifactId>google-cloud-spanner-jdbc</artifactId>
+      <version>2.53.0</version>
+      <exclusions>
+        <!-- CDDL-1.1 or GPL-2.0+CE. Only @Generated in gRPC's generated code uses it, a source-only annotation, so the
+             driver runs without it (checked by the kit against the emulator). -->
+        <exclusion>
+          <groupId>javax.annotation</groupId>
+          <artifactId>javax.annotation-api</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+  </dependencies>
+</project>

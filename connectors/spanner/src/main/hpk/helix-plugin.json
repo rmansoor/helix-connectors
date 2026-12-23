@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-spanner",
+  "name": "Google Cloud Spanner connector",
+  "description": "Google Cloud Spanner through google-cloud-spanner-jdbc (Apache-2.0).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": { "helix": ">=1.0.0-0 <2.0.0" },
+  "provides": { "connectors": ["spanner"] }
+}
