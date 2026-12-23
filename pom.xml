@@ -24,5 +24,6 @@
     <module>connectors/mysql</module>
     <module>connectors/redshift</module>
     <module>connectors/bigquery</module>
+    <module>connectors/trino</module>
   </modules>
 </project>
