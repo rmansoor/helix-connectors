@@ -11,8 +11,11 @@ import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Pattern;
 import org.pentaho.helix.connector.spi.ConnectionSettings;
 import org.pentaho.helix.connector.spi.ConnectorContext;
@@ -34,9 +37,20 @@ public final class BigQueryConnector implements SourceConnector {
 
   static final Pattern PROJECT = Pattern.compile( "^[a-z][a-z0-9:.-]{1,127}$" );
   static final Pattern DATASET = Pattern.compile( "^[A-Za-z0-9_]{1,1024}$" );
+  /**
+   * Loggers that write HTTP requests with their headers, the Authorization header (the access token) included, and
+   * Google's token exchange: Google's HTTP client ({@code HttpTransport}: headers and content at CONFIG, the token
+   * itself at ALL) and the JDK's HttpURLConnection, which Google's client sends through (every header at FINE). A log
+   * level set for troubleshooting must never write a token, so these stay at INFO. Held here so the setting stays (the
+   * logging framework keeps loggers weakly). They are the JVM's loggers: INFO only hides their request-by-request
+   * detail.
+   */
+  static final List<Logger> HEADER_LOGS = List.of( Logger.getLogger( "com.google.api.client.http.HttpTransport" ),
+    Logger.getLogger( "sun.net.www.protocol.http.HttpURLConnection" ) );
 
   @Override
   public ConnectorSession open( ConnectionSettings settings, SecretResolver secrets, ConnectorContext context ) {
+    HEADER_LOGS.forEach( l -> l.setLevel( Level.INFO ) );
     String project = settings.required( "project" ).trim();
     if ( !PROJECT.matcher( project ).matches() ) {
       throw new ConnectorException( Reason.CONFIG, "The project ID " + project + " isn't one Google Cloud accepts" );

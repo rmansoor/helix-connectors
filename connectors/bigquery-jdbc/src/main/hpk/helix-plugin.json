@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-bigquery-jdbc",
+  "name": "Google BigQuery (JDBC) connector",
+  "description": "Google BigQuery (JDBC) through google-cloud-bigquery-jdbc (Apache-2.0).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": { "helix": ">=1.0.0-0 <2.0.0" },
+  "provides": { "connectors": ["bigquery-jdbc"] }
+}

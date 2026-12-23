@@ -1,0 +1,44 @@
+{
+  "descriptorVersion": 1,
+  "id": "bigquery-jdbc",
+  "name": "Google BigQuery (JDBC)",
+  "description": "Google BigQuery through Google's open-source JDBC driver, for SQL and PDI steps; signs in with a service account key or an access token.",
+  "category": "warehouse",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.bigqueryjdbc.HelixBigQueryJdbcDriver",
+    "urlTemplate": "jdbc:bigquery://{host}:{port};ProjectId={database}",
+    "urlPrefixes": ["jdbc:bigquery:"],
+    "kettleType": "GOOGLEBIGQUERY",
+    "platformDialect": "MYSQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": { "source": "bundled", "nativeCode": true },
+  "properties": [
+    { "name": "host", "label": "Endpoint host", "type": "string", "required": true, "default": "bigquery.googleapis.com", "group": "advanced",
+      "help": "Google's endpoint; another host only for a private endpoint, or a local emulator in tests." },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": 443, "group": "advanced" },
+    { "name": "database", "label": "Project ID", "type": "string", "required": true, "group": "basic",
+      "help": "The Google Cloud project that runs (and pays for) the queries." },
+    { "name": "DefaultDataset", "label": "Default dataset", "type": "string", "group": "basic",
+      "help": "Tables without a dataset name are looked up here." },
+    { "name": "AdditionalProjects", "label": "Other projects to browse", "type": "string", "group": "advanced",
+      "help": "Comma-separated project IDs whose datasets are also listed." },
+    { "name": "Location", "label": "Location", "type": "string", "group": "advanced",
+      "help": "Where queries run, for example EU or europe-west1; empty lets BigQuery choose." },
+    { "name": "OAuthPvtKey", "label": "Service account key (JSON)", "type": "text", "secret": true, "group": "auth",
+      "help": "The key file's JSON text, of a service account with BigQuery Data Viewer and Job User (and Data Editor to write)." },
+    { "name": "OAuthAccessToken", "label": "Access token", "type": "string", "secret": true, "group": "auth" },
+    { "name": "MaximumBytesBilled", "label": "Most bytes a query may bill", "type": "string", "group": "advanced",
+      "help": "A query that would bill more fails instead of running; empty sets no limit." },
+    { "name": "timeout", "label": "Network timeout (seconds)", "type": "int", "default": 30, "group": "advanced" },
+    { "name": "tls", "label": "TLS", "type": "bool", "default": true, "group": "advanced",
+      "help": "Off only for a local emulator on 127.0.0.1 or localhost." }
+  ],
+  "auth": [
+    { "id": "key-pair", "label": "Service account key", "properties": ["OAuthPvtKey"] },
+    { "id": "token", "label": "Access token", "properties": ["OAuthAccessToken"] }
+  ],
+  "capabilities": ["read", "write", "browse", "sql", "test", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 40, "queryTimeoutSeconds": 3600, "fetchSize": 10000, "maxPoolSize": 20 }
+}

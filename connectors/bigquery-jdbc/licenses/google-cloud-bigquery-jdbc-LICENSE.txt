@@ -1,0 +1,3 @@
+Replace this file with the driver's own licence text, as its jar or its project publishes it (keep the file name:
+the licence check matches it to the jar). Add one <artifact>-LICENSE.txt per further jar in lib/, the driver's NOTICE
+as <artifact>-NOTICE.txt when it has one, and EXCEPTIONS.md plus <LICENCE-ID>.txt for Category-B parts.
