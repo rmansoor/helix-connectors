@@ -6,7 +6,9 @@
 #   scripts/kit-db.sh postgres stop
 #
 # Databases: postgres, sqlserver, clickhouse, mysql, bigquery (Google's API, from the MIT-licensed goccy emulator;
-# no sign-in, so its KIT_DB_PASSWORD is unused) (see the case below). KIT_DB_PORT_BASE moves the host ports.
+# no sign-in, so its KIT_DB_PASSWORD is unused), trino (Trino over HTTPS with password sign-in, its catalog "kit" on a
+# PostgreSQL next to it; KIT_DB_CA is its self-signed certificate) (see the case below). KIT_DB_PORT_BASE moves the
+# host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,6 +22,7 @@ case "$db" in
   clickhouse) image=clickhouse/clickhouse-server:25.8; port=$((18123 + base)); inner=8123 ;;
   mysql)      image=mysql:8.4; port=$((13306 + base)); inner=3306 ;;
   bigquery)   image=ghcr.io/goccy/bigquery-emulator:0.8.1; port=$((19050 + base)); inner=9050 ;;
+  trino)      image=trinodb/trino:484; port=$((18443 + base)); inner=8443 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -31,6 +34,11 @@ ready() {
     clickhouse) curl -sf "http://127.0.0.1:$port/ping" >/dev/null ;;
     mysql) docker exec "$name" mysqladmin ping -ukit -p"$KIT_DB_PASSWORD" --silent >/dev/null 2>&1 ;;
     bigquery) curl -sf "http://127.0.0.1:$port/bigquery/v2/projects/kit-project/datasets" >/dev/null ;;
+    trino) curl -sf --cacert "$state/trino/cert.pem" "https://127.0.0.1:$port/v1/info" 2>/dev/null \
+             | grep -q '"starting":false' \
+           && docker exec -e TRINO_PASSWORD="$KIT_DB_PASSWORD" "$name" trino --server https://localhost:8443 \
+             --insecure --user kit --password --execute "SELECT 1 FROM kit.information_schema.schemata LIMIT 1" \
+             >/dev/null 2>&1 ;;
   esac
 }
 
@@ -59,10 +67,52 @@ case "$cmd" in
         user=kit-project
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" "$image" --project=kit-project --dataset=kit \
           >/dev/null ;;
+      trino)
+        # Trino signs in with a password only over HTTPS: a self-signed certificate for 127.0.0.1 and localhost, a
+        # PBKDF2 (HMAC-SHA1, as Trino checks it) password file, and a catalog "kit" on a PostgreSQL in the same Docker network (Trino's memory
+        # catalog can't delete rows). KIT_DB_NAME is the catalog; its schema is public.
+        t="$state/trino"; rm -rf "$t"; mkdir -p "$t/catalog"
+        docker rm -f "$name-pg" >/dev/null 2>&1 || true
+        docker network rm "$name-net" >/dev/null 2>&1 || true
+        docker network create "$name-net" >/dev/null
+        pgpw="Kit-$(openssl rand -hex 12)-9z"
+        docker run -d --name "$name-pg" --network "$name-net" -e POSTGRES_DB=kit -e POSTGRES_USER=kit \
+          -e POSTGRES_PASSWORD="$pgpw" postgres:16 >/dev/null
+        openssl req -x509 -newkey rsa:2048 -nodes -keyout "$t/key.pem" -out "$t/cert.pem" -days 3 \
+          -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+        cat "$t/key.pem" "$t/cert.pem" > "$t/server.pem"
+        python3 - "$pw" > "$t/password.db" <<'PY'
+import hashlib, os, sys
+salt = os.urandom(16)
+print("kit:%d:%s:%s" % (1000, salt.hex(), hashlib.pbkdf2_hmac("sha1", sys.argv[1].encode(), salt, 1000, 64).hex()))
+PY
+        cat > "$t/config.properties" <<CFG
+coordinator=true
+node-scheduler.include-coordinator=true
+discovery.uri=http://localhost:8080
+http-server.http.port=8080
+http-server.https.enabled=true
+http-server.https.port=8443
+http-server.https.keystore.path=/etc/trino/server.pem
+http-server.authentication.type=PASSWORD
+internal-communication.shared-secret=$(openssl rand -hex 32)
+CFG
+        printf 'password-authenticator.name=file\nfile.password-file=/etc/trino/password.db\n' \
+          > "$t/password-authenticator.properties"
+        printf 'connector.name=postgresql\nconnection-url=jdbc:postgresql://%s:5432/kit\nconnection-user=kit\nconnection-password=%s\n' \
+          "$name-pg" "$pgpw" > "$t/catalog/kit.properties"
+        chmod 644 "$t"/*.pem "$t"/*.properties "$t/password.db" "$t/catalog/kit.properties"
+        chmod 755 "$t" "$t/catalog"
+        docker run -d --name "$name" --network "$name-net" -p "127.0.0.1:$port:$inner" \
+          -v "$t/config.properties:/etc/trino/config.properties:ro" \
+          -v "$t/password-authenticator.properties:/etc/trino/password-authenticator.properties:ro" \
+          -v "$t/password.db:/etc/trino/password.db:ro" -v "$t/server.pem:/etc/trino/server.pem:ro" \
+          -v "$t/catalog/kit.properties:/etc/trino/catalog/kit.properties:ro" "$image" >/dev/null ;;
     esac
     umask 077
     printf 'KIT_DB_HOST=127.0.0.1\nKIT_DB_PORT=%s\nKIT_DB_NAME=kit\nKIT_DB_USER=%s\nKIT_DB_PASSWORD=%s\n' \
       "$port" "$user" "$pw" > "$envf"
+    [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
     export KIT_DB_PASSWORD="$pw"
     for _ in $(seq 1 90); do ready && break; sleep 2; done
     ready || { echo "$db didn't become ready" >&2; docker logs "$name" 2>&1 | tail -20 >&2; exit 1; }
@@ -71,6 +121,11 @@ case "$cmd" in
     sed 's/^/export /' "$envf" ;;
   stop)
     docker rm -f "$name" >/dev/null 2>&1 || true
+    if [ "$db" = trino ]; then
+      docker rm -f "$name-pg" >/dev/null 2>&1 || true
+      docker network rm "$name-net" >/dev/null 2>&1 || true
+      rm -rf "$state/trino"
+    fi
     rm -f "$envf" ;;
   *) echo "start, stop or env" >&2; exit 2 ;;
 esac
