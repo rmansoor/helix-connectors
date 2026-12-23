@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-redshift",
+  "name": "Amazon Redshift connector",
+  "description": "Amazon Redshift through redshift-jdbc42 (Apache License, Version 2.0).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": { "helix": ">=1.0.0-0 <2.0.0" },
+  "provides": { "connectors": ["redshift"] }
+}
