@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-bigquery",
+  "name": "Google BigQuery connector",
+  "description": "Google BigQuery datasets and tables, through Google's BigQuery client for Java (Apache-2.0), signing in with a service account key.",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "bigquery"
+    ]
+  }
+}

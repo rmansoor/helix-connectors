@@ -22,5 +22,6 @@
     <module>connectors/clickhouse</module>
     <module>connectors/duckdb</module>
     <module>connectors/mysql</module>
+    <module>connectors/bigquery</module>
   </modules>
 </project>
