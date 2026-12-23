@@ -1,0 +1,39 @@
+{
+  "descriptorVersion": 1,
+  "id": "spanner",
+  "name": "Google Cloud Spanner",
+  "description": "Google Cloud Spanner (GoogleSQL dialect) through Google's open-source JDBC driver; signs in with a service account key or an access token.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.spanner.HelixSpannerDriver",
+    "urlTemplate": "jdbc:cloudspanner://{host}:{port}/projects/{project}/instances/{instance}/databases/{database}",
+    "urlPrefixes": ["jdbc:cloudspanner:"],
+    "kettleType": "GENERIC",
+    "platformDialect": "MYSQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": { "source": "bundled", "nativeCode": true },
+  "properties": [
+    { "name": "project", "label": "Project ID", "type": "string", "required": true, "group": "basic" },
+    { "name": "instance", "label": "Instance", "type": "string", "required": true, "group": "basic" },
+    { "name": "database", "label": "Database", "type": "string", "required": true, "group": "basic" },
+    { "name": "serviceAccountKey", "label": "Service account key (JSON)", "type": "text", "secret": true, "group": "auth",
+      "help": "The key file's JSON text, of a service account with Cloud Spanner Database Reader (and Database User to write)." },
+    { "name": "oauthToken", "label": "Access token", "type": "string", "secret": true, "group": "auth" },
+    { "name": "databaseRole", "label": "Database role", "type": "string", "group": "advanced",
+      "help": "For fine-grained access control: the role the connection takes." },
+    { "name": "host", "label": "Endpoint host", "type": "string", "required": true, "default": "spanner.googleapis.com", "group": "advanced",
+      "help": "Google's endpoint; another host only for a regional endpoint, or a local emulator in tests." },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": 443, "group": "advanced" },
+    { "name": "timeout", "label": "Connect timeout (seconds)", "type": "int", "default": 15, "group": "advanced" },
+    { "name": "tls", "label": "TLS", "type": "bool", "default": true, "group": "advanced",
+      "help": "Off only for a local emulator on 127.0.0.1 or localhost." }
+  ],
+  "auth": [
+    { "id": "key-pair", "label": "Service account key", "properties": ["serviceAccountKey"] },
+    { "id": "token", "label": "Access token", "properties": ["oauthToken"] }
+  ],
+  "capabilities": ["read", "write", "replace", "browse", "sql", "test", "transactions", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 40, "queryTimeoutSeconds": 3600, "fetchSize": 10000, "maxPoolSize": 20 }
+}

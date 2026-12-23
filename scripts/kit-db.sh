@@ -7,7 +7,9 @@
 #
 # Databases: postgres, sqlserver, clickhouse, mysql, bigquery (Google's API, from the MIT-licensed goccy emulator;
 # no sign-in, so its KIT_DB_PASSWORD is unused), trino (Trino over HTTPS with password sign-in, its catalog "kit" on a
-# PostgreSQL next to it; KIT_DB_CA is its self-signed certificate) (see the case below). KIT_DB_PORT_BASE moves the
+# PostgreSQL next to it; KIT_DB_CA is its self-signed certificate), spanner (Google's Apache-2.0 Cloud Spanner emulator,
+# gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database) (see
+# the case below). KIT_DB_PORT_BASE moves the
 # host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
@@ -23,6 +25,8 @@ case "$db" in
   mysql)      image=mysql:8.4; port=$((13306 + base)); inner=3306 ;;
   bigquery)   image=ghcr.io/goccy/bigquery-emulator:0.8.1; port=$((19050 + base)); inner=9050 ;;
   trino)      image=trinodb/trino:484; port=$((18443 + base)); inner=8443 ;;
+  spanner)    image=gcr.io/cloud-spanner-emulator/emulator:1.5.63; port=$((19010 + base)); inner=9010
+              rest=$((19020 + base)) ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -39,6 +43,13 @@ ready() {
            && docker exec -e TRINO_PASSWORD="$KIT_DB_PASSWORD" "$name" trino --server https://localhost:8443 \
              --insecure --user kit --password --execute "SELECT 1 FROM kit.information_schema.schemata LIMIT 1" \
              >/dev/null 2>&1 ;;
+    spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
+               >/dev/null 2>&1 \
+             || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
+                    -d '{"instanceId":"kit-instance","instance":{"config":"emulator-config","nodeCount":1}}' \
+                    >/dev/null 2>&1; \
+                  curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases" \
+                    -d '{"createStatement":"CREATE DATABASE `kit`"}' >/dev/null 2>&1; false; } ;;
   esac
 }
 
@@ -108,6 +119,10 @@ CFG
           -v "$t/password-authenticator.properties:/etc/trino/password-authenticator.properties:ro" \
           -v "$t/password.db:/etc/trino/password.db:ro" -v "$t/server.pem:/etc/trino/server.pem:ro" \
           -v "$t/catalog/kit.properties:/etc/trino/catalog/kit.properties:ro" "$image" >/dev/null ;;
+      spanner)
+        # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
+        user=kit-project
+        docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -p "127.0.0.1:$rest:9020" "$image" >/dev/null ;;
     esac
     umask 077
     printf 'KIT_DB_HOST=127.0.0.1\nKIT_DB_PORT=%s\nKIT_DB_NAME=kit\nKIT_DB_USER=%s\nKIT_DB_PASSWORD=%s\n' \

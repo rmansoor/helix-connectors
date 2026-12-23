@@ -1,0 +1,8 @@
+NOTICE of org.apache.httpcomponents:httpcore:4.4.16, as inside httpcore-4.4.16.jar:
+
+==== META-INF/NOTICE
+Apache HttpCore
+Copyright 2005-2022 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).

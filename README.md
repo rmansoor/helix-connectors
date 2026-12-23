@@ -18,6 +18,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `docs/snowflake.md` | Snowflake: settings, what the wrapper turns off, the shaded driver's licences |
 | `docs/trino.md` | Trino: settings, what the wrapper refuses and adapts (autocommit, sign-in check), the shaded driver's licences |
 | `docs/databricks.md` | Databricks: settings, what the wrapper turns off, the shaded driver's licences |
+| `docs/spanner.md` | Google Cloud Spanner: settings, what the wrapper refuses and adapts, licences, the emulator |
 | `docs/mysql.md` | MySQL, MariaDB and SingleStore: drivers the customer installs, and how the tests get one |
 | `docs/bigquery-jdbc.md` | Google BigQuery through Google's open-source JDBC driver: settings, what the wrapper refuses, autocommit, licences |
 | `docs/bigquery.md` | Google BigQuery: a native connector, its service account key, reads, writes and the emulator |
