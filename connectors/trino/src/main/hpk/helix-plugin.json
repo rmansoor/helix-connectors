@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-trino",
+  "name": "Trino connector",
+  "description": "Trino through trino-jdbc (licence not in its POM: check the parent POM or the vendor page).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": { "helix": ">=1.0.0-0 <2.0.0" },
+  "provides": { "connectors": ["trino"] }
+}

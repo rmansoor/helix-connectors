@@ -1,0 +1,46 @@
+{
+  "descriptorVersion": 1,
+  "id": "trino",
+  "name": "Trino",
+  "description": "Trino and Starburst clusters: query any catalog the cluster serves, signing in with a password or an access token.",
+  "category": "lakehouse",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.trino.HelixTrinoDriver",
+    "urlTemplate": "jdbc:trino://{host}:{port}/{database}",
+    "urlPrefixes": ["jdbc:trino:"],
+    "kettleType": "ATHENA",
+    "platformDialect": "POSTGRESQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": { "source": "bundled" },
+  "properties": [
+    { "name": "host", "label": "Host", "type": "string", "required": true, "group": "basic",
+      "help": "The coordinator's host name." },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": 443, "group": "basic",
+      "help": "The coordinator's HTTPS port: 443, or 8443 on many self-run clusters." },
+    { "name": "database", "label": "Catalog", "type": "string", "required": true, "group": "basic",
+      "help": "The catalog, for example hive, iceberg or postgresql." },
+    { "name": "schema", "label": "Schema", "type": "string", "group": "basic" },
+    { "name": "SSL", "label": "TLS", "type": "bool", "default": true, "group": "basic",
+      "help": "Trino accepts a password or token only over TLS." },
+    { "name": "user", "label": "User", "type": "string", "required": true, "group": "auth" },
+    { "name": "password", "label": "Password", "type": "string", "secret": true, "group": "auth" },
+    { "name": "accessToken", "label": "Access token", "type": "text", "secret": true, "group": "auth" },
+    { "name": "caCertificate", "label": "CA certificate (PEM)", "type": "text", "group": "advanced",
+      "help": "Only for a cluster whose certificate comes from a private authority: that authority's certificate, as PEM text." },
+    { "name": "SSLVerification", "label": "Certificate check", "type": "enum", "values": ["FULL", "CA"],
+      "default": "FULL", "group": "advanced",
+      "help": "FULL checks the host name too; CA only the issuer." },
+    { "name": "source", "label": "Source name", "type": "string", "default": "helix", "group": "advanced",
+      "help": "How queries show in Trino's UI and its resource groups." },
+    { "name": "timeout", "label": "Connect timeout", "type": "string", "default": "15s", "group": "advanced",
+      "help": "How long to wait for the coordinator to answer a request, for example 15s. A host that never answers fails within about twice this." }
+  ],
+  "auth": [
+    { "id": "password", "label": "User and password", "properties": ["user", "password"] },
+    { "id": "token", "label": "Access token (JWT)", "properties": ["user", "accessToken"] }
+  ],
+  "capabilities": ["read", "write", "replace", "browse", "sql", "test", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 40, "queryTimeoutSeconds": 3600, "fetchSize": 1000, "maxPoolSize": 20 }
+}

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-645: Trino on io.trino:trino-jdbc (Apache-2.0: trino-root 484 POM and https://github.com/trinodb/trino/blob/484/LICENSE). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-trino</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Trino</name>
+
+  <properties>
+    <connector.id>trino</connector.id>
+    <!-- The driver is one shaded jar whose POM lists no dependencies, so the gate sees only its own Apache-2.0. The
+    parts inside it are in licenses/trino-jdbc-THIRD-PARTY.txt; its one Category-B part (jakarta.annotation-api,
+    EPL-2.0) is in licenses/EXCEPTIONS.md. -->
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
+      <groupId>io.trino</groupId>
+      <artifactId>trino-jdbc</artifactId>
+      <version>484</version>
+    </dependency>
+  </dependencies>
+</project>
