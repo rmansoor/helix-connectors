@@ -44,8 +44,9 @@ The driver is one 43 MB shaded jar: its own code and about 60 libraries relocate
 listed with their licences in `licenses/databricks-jdbc-THIRD-PARTY.txt`, with Databricks' NOTICE. The jar has native
 code (lz4-java for Linux, macOS and Windows), so the descriptor says `"nativeCode": true`.
 
-`licenses/EXCEPTIONS.md` records org.json (Public Domain, which counts as permissive: decision 2026-12-23) and jts-core
-(dual EDL-1.0 / EPL-2.0, taken under EDL-1.0). No part is Category B. Databricks' NOTICE names FindBugs annotations
+`licenses/EXCEPTIONS.md` records the Public Suffix List data that Apache HttpClient carries (`mozilla/public-suffix-list.txt`,
+MPL-2.0, Category B), org.json (Public Domain, which counts as permissive: decision 2026-12-23) and jts-core (dual
+EDL-1.0 / EPL-2.0, taken under EDL-1.0). Databricks' NOTICE names FindBugs annotations
 (LGPL), JUnit 5 and Jakarta annotations; their classes are not in the jar (checked class by class: only a
 `META-INF/maven` entry of the FindBugs annotations is there).
 

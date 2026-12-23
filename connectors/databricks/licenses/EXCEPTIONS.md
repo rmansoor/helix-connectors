@@ -1,10 +1,11 @@
 # Licence records for this package
 
 Databricks' driver (Apache-2.0) is one shaded jar. Every part inside it is listed, with its licence text, in
-databricks-jdbc-THIRD-PARTY.txt. No part is under an ASF Category B licence, so the table below has no rows.
+databricks-jdbc-THIRD-PARTY.txt. One file inside it is under an ASF Category B licence:
 
 | Part | Where | Licence taken | Other option not taken | Why it may ship |
 |---|---|---|---|---|
+| Public Suffix List data (mozilla/public-suffix-list.txt, unmodified, as Apache HttpClient 4.5.14 ships it) | in databricks-jdbc-3.5.0.jar | MPL-2.0 | none | Category B, unmodified data inside the vendor's Apache-2.0 driver (user decision 2026-12-22); text in MPL-2.0.txt, source https://publicsuffix.org/list/public_suffix_list.dat |
 
 Parts recorded here because their licence isn't Apache-2.0, BSD or MIT:
 

@@ -10,7 +10,8 @@ FastDoubleParser and Schubfach licences) travel inside it.
 Not in the jar, though the thin driver declares them (checked by class): FindBugs annotations 3.0.1 (LGPL; only its
 META-INF/maven entry is there), jsr305, jakarta.annotation-api, jakarta.servlet-api, net.jcip:jcip-annotations 1.0.
 
-Recorded in EXCEPTIONS.md: org.json (Public Domain) and jts-core (dual EDL-1.0 / EPL-2.0, taken under EDL-1.0).
+Recorded in EXCEPTIONS.md: the Public Suffix List data mozilla/public-suffix-list.txt (MPL-2.0, Category B, as
+Apache HttpClient ships it), org.json (Public Domain) and jts-core (dual EDL-1.0 / EPL-2.0, taken under EDL-1.0).
 The jar has native code: lz4-java's libraries for Linux, macOS and Windows.
 
 == Parts and their licences
