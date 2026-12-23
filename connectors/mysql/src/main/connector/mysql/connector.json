@@ -1,0 +1,143 @@
+{
+  "descriptorVersion": 1,
+  "id": "mysql",
+  "name": "MySQL",
+  "description": "MySQL 8.0 and later, including Amazon RDS and Aurora MySQL, Azure Database for MySQL and Cloud SQL. Uses MySQL Connector/J, which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.mysql.cj.jdbc.Driver",
+    "urlTemplate": "jdbc:mysql://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:mysql:"
+    ],
+    "kettleType": "MYSQL",
+    "platformDialect": "MYSQL",
+    "handshakeTimeoutProperty": "socketTimeout",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "mysql-connector-j-*.jar"
+    ],
+    "accepted": {
+      "versions": ">=8.0.33 <27.0.0"
+    },
+    "name": "MySQL Connector/J",
+    "className": "com.mysql.cj.jdbc.Driver",
+    "licence": "GPL-2.0-only WITH Universal-FOSS-exception-1.0",
+    "licenceUrl": "https://github.com/mysql/mysql-connector-j/blob/release/9.x/LICENSE",
+    "downloadUrl": "https://dev.mysql.com/downloads/connector/j/"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 3306,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "sslMode",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "DISABLED",
+        "PREFERRED",
+        "REQUIRED",
+        "VERIFY_CA",
+        "VERIFY_IDENTITY"
+      ],
+      "default": "REQUIRED",
+      "group": "advanced",
+      "help": "VERIFY_IDENTITY checks the server's certificate and name; use it for databases outside your own network."
+    },
+    {
+      "name": "allowPublicKeyRetrieval",
+      "label": "Allow public key retrieval",
+      "type": "bool",
+      "default": false,
+      "group": "advanced",
+      "help": "Needed to sign in without TLS to an account using caching_sha2_password. Leave off with TLS."
+    },
+    {
+      "name": "connectTimeout",
+      "label": "Connect timeout (milliseconds)",
+      "type": "int",
+      "default": 10000,
+      "group": "advanced"
+    },
+    {
+      "name": "connectionTimeZone",
+      "label": "Server time zone",
+      "type": "string",
+      "group": "advanced",
+      "help": "For example UTC. Empty: the server's own."
+    },
+    {
+      "name": "rewriteBatchedStatements",
+      "label": "Batch inserts",
+      "type": "bool",
+      "default": true,
+      "group": "advanced",
+      "help": "Sends batched inserts as one statement: much faster writes."
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

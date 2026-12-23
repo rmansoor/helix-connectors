@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-mysql",
+  "name": "MySQL connector",
+  "description": "MySQL, MariaDB and SingleStore. Their JDBC drivers are GPL or LGPL, so you download the driver from its vendor and install it (Plugins > Connector drivers, or helix-plugins driver add).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "mariadb",
+      "mysql",
+      "singlestore"
+    ]
+  }
+}

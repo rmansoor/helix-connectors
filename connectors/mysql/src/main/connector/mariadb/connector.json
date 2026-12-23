@@ -1,0 +1,126 @@
+{
+  "descriptorVersion": 1,
+  "id": "mariadb",
+  "name": "MariaDB",
+  "description": "MariaDB 10.6 and later, including Amazon RDS for MariaDB and SkySQL. Uses MariaDB Connector/J, which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.mariadb.jdbc.Driver",
+    "urlTemplate": "jdbc:mariadb://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:mariadb:"
+    ],
+    "kettleType": "MARIADB",
+    "platformDialect": "GENERIC",
+    "handshakeTimeoutProperty": "socketTimeout",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "mariadb-java-client-*.jar"
+    ],
+    "accepted": {
+      "versions": ">=3.0.0 <5.0.0"
+    },
+    "name": "MariaDB Connector/J",
+    "className": "org.mariadb.jdbc.Driver",
+    "licence": "LGPL-2.1-or-later",
+    "licenceUrl": "https://github.com/mariadb-corporation/mariadb-connector-j/blob/master/LICENSE",
+    "downloadUrl": "https://mariadb.com/downloads/connectors/connectors-data-access/java8-connector/"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 3306,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "sslMode",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "disable",
+        "trust",
+        "verify-ca",
+        "verify-full"
+      ],
+      "default": "verify-full",
+      "group": "advanced",
+      "help": "verify-full checks the server's certificate and name. trust encrypts without checking: only inside your own network."
+    },
+    {
+      "name": "connectTimeout",
+      "label": "Connect timeout (milliseconds)",
+      "type": "int",
+      "default": 10000,
+      "group": "advanced"
+    },
+    {
+      "name": "rewriteBatchedStatements",
+      "label": "Batch inserts",
+      "type": "bool",
+      "default": true,
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
