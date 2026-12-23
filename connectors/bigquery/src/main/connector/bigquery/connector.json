@@ -1,0 +1,29 @@
+{
+  "descriptorVersion": 1,
+  "id": "bigquery",
+  "name": "Google BigQuery",
+  "description": "Google BigQuery: the datasets and tables of one Google Cloud project, signing in with a service account key.",
+  "category": "warehouse",
+  "kind": "native",
+  "native": { "factoryClass": "org.pentaho.helix.connectors.bigquery.BigQueryConnector" },
+  "properties": [
+    { "name": "project", "label": "Project ID", "type": "string", "required": true, "group": "basic",
+      "help": "The Google Cloud project whose datasets are listed and that runs (and pays for) the queries." },
+    { "name": "dataset", "label": "Dataset", "type": "string", "group": "basic",
+      "help": "Only this dataset; empty lists every dataset the key may see." },
+    { "name": "location", "label": "Location", "type": "string", "group": "advanced",
+      "help": "Where queries run, for example EU or europe-west1; empty lets BigQuery choose from the tables." },
+    { "name": "serviceAccountKey", "label": "Service account key (JSON)", "type": "text", "secret": true, "group": "auth",
+      "help": "The key file of a service account with BigQuery Data Viewer and Job User (and Data Editor to write)." },
+    { "name": "maxBytesBilled", "label": "Most bytes a query may bill", "type": "string", "group": "advanced",
+      "help": "A query that would bill more fails instead of running; empty sets no limit." },
+    { "name": "emulatorHost", "label": "Emulator address (tests only)", "type": "string", "group": "advanced",
+      "help": "http://host:port of a local BigQuery emulator. With it, no key is used or sent." }
+  ],
+  "auth": [
+    { "id": "key-pair", "label": "Service account key", "properties": ["serviceAccountKey"] },
+    { "id": "none", "label": "No sign-in (a local emulator only)", "properties": ["emulatorHost"] }
+  ],
+  "capabilities": ["read", "write", "replace", "upsert", "browse", "test", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 30, "queryTimeoutSeconds": 3600, "fetchSize": 10000, "maxPoolSize": 20 }
+}
