@@ -32,6 +32,17 @@ on Confluence: "Connector drivers: licences and what ships" (HELIX space).
 | Never-bundled drivers | `scripts/check-licences.py` | a jar in `lib/` is a known GPL, LGPL or vendor driver |
 | No jars committed | `build.yml` job `repository` | `git ls-files` lists a `.jar`, `.zip` or `.hpk` |
 
+### Filling `licenses/`
+
+After `mvn -pl connectors/<id> -am package -DskipTests`, `scripts/collect-licences.py connectors/<id>` writes
+`<artifact>-LICENSE.txt` (and `<artifact>-NOTICE.txt` when the jar has a NOTICE) for each jar in `target/connector-lib`:
+the text inside the jar, else the one in its sources jar on Maven Central, else, for an Apache-2.0 jar, the Apache-2.0
+text. It lists BSD and MIT jars that carry no text: add those by hand from the project's repository, with the authors'
+copyright line. Read what it wrote before committing.
+
+A module with code of its own (`src/main/java`, such as a driver wrapper) gets it as `lib/helix-<module>-connector.jar`,
+under this repository's Apache-2.0 licence and listed in the SBOM.
+
 ### `licenses/EXCEPTIONS.md` format
 
 ```

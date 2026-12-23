@@ -19,5 +19,6 @@
     <!-- connectors/<id> modules are added by scripts/new-connector.sh -->
     <module>connectors/postgresql</module>
     <module>connectors/sqlserver</module>
+    <module>connectors/clickhouse</module>
   </modules>
 </project>

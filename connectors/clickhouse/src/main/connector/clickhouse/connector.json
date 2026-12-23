@@ -1,0 +1,146 @@
+{
+  "descriptorVersion": 1,
+  "id": "clickhouse",
+  "name": "ClickHouse",
+  "description": "ClickHouse and ClickHouse Cloud, over HTTP(S) with ClickHouse's JDBC driver (Apache-2.0).",
+  "category": "warehouse",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.clickhouse.HelixClickHouseDriver",
+    "urlTemplate": "jdbc:clickhouse://{host}:{port}/{database}?jdbc_ignore_unsupported_values=true&clickhouse_setting_send_progress_in_http_headers=1&clickhouse_setting_http_headers_progress_interval_ms=5000",
+    "urlPrefixes": [
+      "jdbc:clickhouse:"
+    ],
+    "kettleType": "GENERIC",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 8123,
+      "group": "basic",
+      "help": "The HTTP port: 8123, or 8443 with TLS (ClickHouse Cloud)."
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "default": "default",
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "default": "default",
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "ssl",
+      "label": "Use TLS",
+      "type": "bool",
+      "default": false,
+      "group": "advanced",
+      "help": "On for ClickHouse Cloud and port 8443."
+    },
+    {
+      "name": "ssl_mode",
+      "label": "Certificate check",
+      "type": "enum",
+      "values": [
+        "strict",
+        "none"
+      ],
+      "default": "strict",
+      "group": "advanced",
+      "showWhen": {
+        "property": "ssl",
+        "equals": [
+          true
+        ]
+      },
+      "help": "none: the server's certificate isn't checked; only for test servers."
+    },
+    {
+      "name": "sslrootcert",
+      "label": "CA certificate",
+      "type": "file",
+      "group": "advanced",
+      "showWhen": {
+        "property": "ssl",
+        "equals": [
+          true
+        ]
+      }
+    },
+    {
+      "name": "connection_timeout",
+      "label": "Connect timeout (milliseconds)",
+      "type": "int",
+      "default": 10000,
+      "group": "advanced"
+    },
+    {
+      "name": "socket_timeout",
+      "label": "Read timeout (milliseconds)",
+      "type": "int",
+      "default": 15000,
+      "group": "advanced",
+      "help": "How long a server that sends nothing is waited for. A long query keeps the connection alive: the server sends progress every 5 seconds."
+    },
+    {
+      "name": "client_name",
+      "label": "Application name",
+      "type": "string",
+      "default": "Helix",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "browse",
+    "sql",
+    "test",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
