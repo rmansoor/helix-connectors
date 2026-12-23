@@ -59,4 +59,4 @@ if line not in s:
     s = s.replace("  </modules>", line + "  </modules>")
 open(p, "w").write(s)
 PY
-echo "Made connectors/$id. Next: the licence text in connectors/$id/licenses/, then the steps at the top of this script."
+echo "Made connectors/$id. Next: build it, run scripts/collect-licences.py connectors/$id, read connectors/$id/licenses/, then the steps at the top of this script."

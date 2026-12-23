@@ -197,7 +197,7 @@
             <executions>
               <execution>
                 <id>sbom</id>
-                <phase>package</phase>
+                <phase>prepare-package</phase>
                 <goals>
                   <goal>makeBom</goal>
                 </goals>

@@ -3,3 +3,4 @@ target/
 .idea/
 .kit-env
 .kit/
+__pycache__/

@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-clickhouse",
+  "name": "ClickHouse connector",
+  "description": "ClickHouse and ClickHouse Cloud through ClickHouse's JDBC driver (Apache-2.0, bundled).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "clickhouse"
+    ]
+  }
+}

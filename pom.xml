@@ -18,5 +18,6 @@
     <module>connector-parent</module>
     <!-- connectors/<id> modules are added by scripts/new-connector.sh -->
     <module>connectors/postgresql</module>
+    <module>connectors/clickhouse</module>
   </modules>
 </project>
