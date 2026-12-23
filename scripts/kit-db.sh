@@ -8,8 +8,8 @@
 # Databases: postgres, sqlserver, clickhouse, mysql, bigquery (Google's API, from the MIT-licensed goccy emulator;
 # no sign-in, so its KIT_DB_PASSWORD is unused), trino (Trino over HTTPS with password sign-in, its catalog "kit" on a
 # PostgreSQL next to it; KIT_DB_CA is its self-signed certificate), spanner (Google's Apache-2.0 Cloud Spanner emulator,
-# gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database) (see
-# the case below). KIT_DB_PORT_BASE moves the
+# gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
+# mongodb (MongoDB 8.2 with a root user kit, signing in against admin) (see the case below). KIT_DB_PORT_BASE moves the
 # host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
@@ -27,6 +27,7 @@ case "$db" in
   trino)      image=trinodb/trino:484; port=$((18443 + base)); inner=8443 ;;
   spanner)    image=gcr.io/cloud-spanner-emulator/emulator:1.5.63; port=$((19010 + base)); inner=9010
               rest=$((19020 + base)) ;;
+  mongodb)    image=mongo:8.2; port=$((17017 + base)); inner=27017 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -43,6 +44,9 @@ ready() {
            && docker exec -e TRINO_PASSWORD="$KIT_DB_PASSWORD" "$name" trino --server https://localhost:8443 \
              --insecure --user kit --password --execute "SELECT 1 FROM kit.information_schema.schemata LIMIT 1" \
              >/dev/null 2>&1 ;;
+    mongodb) docker logs "$name" 2>&1 | grep "MongoDB init process complete" >/dev/null \
+             && docker exec "$name" mongosh --quiet -u kit -p "$KIT_DB_PASSWORD" --authenticationDatabase admin \
+               --eval 'db.runCommand({ping: 1}).ok' >/dev/null 2>&1 ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -119,6 +123,10 @@ CFG
           -v "$t/password-authenticator.properties:/etc/trino/password-authenticator.properties:ro" \
           -v "$t/password.db:/etc/trino/password.db:ro" -v "$t/server.pem:/etc/trino/server.pem:ro" \
           -v "$t/catalog/kit.properties:/etc/trino/catalog/kit.properties:ro" "$image" >/dev/null ;;
+      mongodb)
+        # a root user "kit" in admin; KIT_DB_NAME is the database the fixture uses
+        docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e MONGO_INITDB_ROOT_USERNAME=kit \
+          -e MONGO_INITDB_ROOT_PASSWORD="$pw" "$image" >/dev/null ;;
       spanner)
         # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
         user=kit-project
