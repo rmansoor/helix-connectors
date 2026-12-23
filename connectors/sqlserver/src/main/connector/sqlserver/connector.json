@@ -1,0 +1,127 @@
+{
+  "descriptorVersion": 1,
+  "id": "sqlserver",
+  "name": "SQL Server",
+  "description": "Microsoft SQL Server 2016 and later, including Amazon RDS for SQL Server.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.microsoft.sqlserver.jdbc.SQLServerDriver",
+    "urlTemplate": "jdbc:sqlserver://{host}:{port};databaseName={database}",
+    "urlPrefixes": [
+      "jdbc:sqlserver:"
+    ],
+    "kettleType": "MSSQLNATIVE",
+    "platformDialect": "MSSQLNATIVE",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 1433,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "encrypt",
+      "label": "Encryption",
+      "type": "enum",
+      "values": [
+        "true",
+        "strict",
+        "false"
+      ],
+      "default": "true",
+      "group": "advanced",
+      "help": "true: TLS, the server's certificate checked; strict: TDS 8.0 TLS; false: only the sign-in is encrypted."
+    },
+    {
+      "name": "trustServerCertificate",
+      "label": "Trust the server's certificate without checking",
+      "type": "bool",
+      "default": false,
+      "group": "advanced",
+      "help": "Only for test servers with a self-signed certificate."
+    },
+    {
+      "name": "hostNameInCertificate",
+      "label": "Host name in the certificate",
+      "type": "string",
+      "group": "advanced"
+    },
+    {
+      "name": "loginTimeout",
+      "label": "Sign-in timeout (seconds)",
+      "type": "int",
+      "default": 10,
+      "group": "advanced"
+    },
+    {
+      "name": "applicationName",
+      "label": "Application name",
+      "type": "string",
+      "default": "Helix",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "SQL Server sign-in (user and password)",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
