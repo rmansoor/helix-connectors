@@ -27,6 +27,7 @@
     <module>connectors/snowflake</module>
     <module>connectors/trino</module>
     <module>connectors/databricks</module>
+    <module>connectors/bigquery-jdbc</module>
     <module>connectors/spanner</module>
   </modules>
 </project>

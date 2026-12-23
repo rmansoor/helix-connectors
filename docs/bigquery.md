@@ -1,8 +1,13 @@
 # Google BigQuery connector (CWBA-641)
 
 A native connector: it implements Helix's connector SPI on Google's BigQuery client for Java
-(`com.google.cloud:google-cloud-bigquery`, Apache-2.0) and talks to BigQuery's REST API. There is no JDBC driver,
-so it works for datasets, previews and write-through, but not as a Kettle database type in pipelines.
+(`com.google.cloud:google-cloud-bigquery`, Apache-2.0) and talks to BigQuery's REST API. It has no JDBC driver,
+so it works for datasets, previews and write-through, but not as a Kettle database type in pipelines: for those, use
+the `bigquery-jdbc` connector ([bigquery-jdbc.md](bigquery-jdbc.md)).
+
+The connector keeps the loggers that write HTTP request headers (Google's `HttpTransport`, the JDK's
+`HttpURLConnection`) at INFO, so no log level writes an access token. `licenses/EXCEPTIONS.md` records the Public
+Suffix List data (MPL-2.0, Category B) inside httpclient 4.5.14.
 
 ## A connection
 

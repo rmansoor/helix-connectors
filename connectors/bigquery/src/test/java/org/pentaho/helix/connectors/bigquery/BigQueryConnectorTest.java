@@ -43,6 +43,17 @@ class BigQueryConnectorTest {
   }
 
   @Test
+  void noLoggerWritesRequestHeaders() throws Exception {
+    java.util.logging.Logger.getLogger( "sun.net.www.protocol.http.HttpURLConnection" ).setLevel(
+      java.util.logging.Level.ALL );
+    new BigQueryConnector().open( new ConnectionSettings( Map.of( "project", "kit-project", "emulatorHost",
+      "http://127.0.0.1:9" ) ), name -> null, ConnectorContext.of( Duration.ofSeconds( 2 ) ) ).close();
+    for ( java.util.logging.Logger l : BigQueryConnector.HEADER_LOGS ) {
+      assertEquals( java.util.logging.Level.INFO, l.getLevel(), l.getName() );
+    }
+  }
+
+  @Test
   void settingsAreChecked() {
     assertEquals( Reason.CONFIG, open( Map.of( "project", "Bad Project!" ), "" ).reason() );
     assertEquals( Reason.CONFIG, open( Map.of( "project", "kit-project", "dataset", "a.b" ), "" ).reason() );

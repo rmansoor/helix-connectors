@@ -1,0 +1,12 @@
+com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.22.4: Apache-2.0.
+The licence text below is inside jackson-datatype-jsr310-2.22.4.jar.
+
+==== META-INF/LICENSE
+This copy of Jackson JSON processor Java 8 Date/Time module is licensed under the
+Apache (Software) License, version 2.0 ("the License").
+See the License for details about distribution rights, and the
+specific rights regarding derivative works.
+
+You may obtain a copy of the License at:
+
+http://www.apache.org/licenses/LICENSE-2.0
