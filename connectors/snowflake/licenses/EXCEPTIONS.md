@@ -9,3 +9,4 @@ snowflake-jdbc-THIRD-PARTY.txt.
 |---|---|---|---|---|
 | javax.annotation-api 1.3.2 (unmodified) | shaded in snowflake-jdbc-4.4.2.jar | CDDL-1.1 | GPL-2.0 with Classpath Exception | Category B, binary, inside the vendor's Apache-2.0 driver (user decision 2026-12-22) |
 | javax.servlet-api 3.1.0 (unmodified) | shaded in snowflake-jdbc-4.4.2.jar | CDDL-1.1 | GPL-2.0 with Classpath Exception | Category B, binary, inside the vendor's Apache-2.0 driver (user decision 2026-12-22) |
+| Public Suffix List data (mozilla/public-suffix-list.txt, unmodified, as Apache HttpClient 4.5.14 ships it) | in snowflake-jdbc-4.4.2.jar, under net/snowflake/client/jdbc/internal/mozilla | MPL-2.0 | none | Category B, unmodified data inside the vendor's Apache-2.0 driver (user decision 2026-12-22); text in MPL-2.0.txt, source https://publicsuffix.org/list/public_suffix_list.dat |

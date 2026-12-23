@@ -35,7 +35,8 @@ The driver is one 95 MB shaded jar. Its own code is Apache-2.0, and it carries i
 `licenses/snowflake-jdbc-THIRD-PARTY.txt` lists them, with versions from Snowflake's thin driver of the same release, and
 gives their licence texts and NOTICE files. Two of them are Category B, recorded in `licenses/EXCEPTIONS.md` and taken
 under CDDL-1.1: `javax.annotation-api` 1.3.2 and `javax.servlet-api` 3.1.0. The `net.jcip` annotations inside are the
-Apache-2.0 re-implementation (`com.github.stephenc.jcip`).
+Apache-2.0 re-implementation (`com.github.stephenc.jcip`). The Public Suffix List data that Apache HttpClient carries
+(`mozilla/public-suffix-list.txt`) is recorded there too, under MPL-2.0 (Category B).
 
 The jar has native code (Netty's tcnative and epoll for Linux, macOS and Windows), so the descriptor says
 `"nativeCode": true`. The server keeps one copy loaded and reuses it.
