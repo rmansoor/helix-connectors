@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-mongodb",
+  "name": "MongoDB connector",
+  "description": "MongoDB collections as tables, nested fields flattened, through the MongoDB Java driver (Apache-2.0).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "mongodb"
+    ]
+  }
+}

@@ -22,6 +22,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `docs/mysql.md` | MySQL, MariaDB and SingleStore: drivers the customer installs, and how the tests get one |
 | `docs/bigquery-jdbc.md` | Google BigQuery through Google's open-source JDBC driver: settings, what the wrapper refuses, autocommit, licences |
 | `docs/bigquery.md` | Google BigQuery: a native connector, its service account key, reads, writes and the emulator |
+| `docs/mongodb.md` | MongoDB: a native connector, collections as tables, columns from a validator or a sample, writes |
 | `docs/opensearch.md` | OpenSearch: read-only SQL through the open-source JDBC driver, what the wrapper refuses and adapts, licences |
 
 ## Drivers and licences
