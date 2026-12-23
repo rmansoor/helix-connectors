@@ -17,5 +17,6 @@
     <module>connector-kit-support</module>
     <module>connector-parent</module>
     <!-- connectors/<id> modules are added by scripts/new-connector.sh -->
+    <module>connectors/sqlserver</module>
   </modules>
 </project>

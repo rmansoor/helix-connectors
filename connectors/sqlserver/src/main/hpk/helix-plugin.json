@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-sqlserver",
+  "name": "SQL Server connector",
+  "description": "SQL Server, Azure SQL Database and Azure Synapse through Microsoft's JDBC driver (MIT, bundled).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "azuresql",
+      "sqlserver",
+      "synapse"
+    ]
+  }
+}
