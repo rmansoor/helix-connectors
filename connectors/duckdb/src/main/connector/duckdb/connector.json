@@ -1,0 +1,88 @@
+{
+  "descriptorVersion": 1,
+  "id": "duckdb",
+  "name": "DuckDB",
+  "description": "DuckDB database files, and the Parquet, CSV and JSON files beside them, inside a folder the administrator sets. DuckDB's JDBC driver (MIT) runs inside Helix.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.duckdb.HelixDuckDBDriver",
+    "urlTemplate": "jdbc:duckdb:",
+    "urlPrefixes": [
+      "jdbc:duckdb:"
+    ],
+    "kettleType": "GENERIC",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled",
+    "nativeCode": true
+  },
+  "properties": [
+    {
+      "name": "file",
+      "label": "Database file",
+      "type": "string",
+      "required": true,
+      "group": "basic",
+      "help": "A path inside the DuckDB folder that the administrator set (HELIX_DUCKDB_ROOT), for example sales/sales.duckdb. The file is made when it isn't there."
+    },
+    {
+      "name": "files",
+      "label": "Files folder",
+      "type": "string",
+      "group": "basic",
+      "help": "A folder inside the DuckDB folder whose Parquet, CSV and JSON files this connection may read and write with SQL, for example sales/files. Empty: only the database file."
+    },
+    {
+      "name": "access_mode",
+      "label": "Access",
+      "type": "enum",
+      "values": [
+        "automatic",
+        "read_only"
+      ],
+      "default": "automatic",
+      "group": "advanced",
+      "help": "read_only: the connection can't change the database file."
+    },
+    {
+      "name": "memory_limit",
+      "label": "Memory limit",
+      "type": "string",
+      "default": "1GB",
+      "group": "advanced",
+      "help": "Memory DuckDB may use outside Java's heap, for example 512MB or 2GB. Larger queries spill to disk next to the database file."
+    },
+    {
+      "name": "threads",
+      "label": "Threads",
+      "type": "int",
+      "default": 4,
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "none",
+      "label": "No sign-in (a file inside Helix)"
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 2048,
+    "maxPoolSize": 8
+  }
+}

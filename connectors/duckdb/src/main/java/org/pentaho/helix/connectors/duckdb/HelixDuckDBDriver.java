@@ -1,0 +1,232 @@
+package org.pentaho.helix.connectors.duckdb;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.Driver;
+import java.sql.DriverPropertyInfo;
+import java.sql.SQLException;
+import java.sql.SQLFeatureNotSupportedException;
+import java.util.Locale;
+import java.util.Properties;
+import java.util.function.Function;
+import java.util.logging.Logger;
+import java.util.regex.Pattern;
+
+/**
+ * DuckDB's driver, kept inside a folder the administrator sets.
+ *
+ * <p>The URL is {@value #PREFIX} and the database file is the {@value #FILE} property (a path can't go into a
+ * connector's URL), or {@code jdbc:duckdb:<path>}.
+ *
+ * <p>DuckDB runs inside the JVM that opens it (the Helix server, a worker or the designer), and its SQL can read and
+ * write any file, fetch URLs and install extensions. A connection here may only:
+ * <ul>
+ *   <li>open a database file inside the DuckDB folder ({@value #ROOT_PROPERTY}, or the environment variable
+ *   {@value #ROOT_ENV}); the path is relative, without {@code ..}, and doesn't leave the folder through a link;</li>
+ *   <li>read and write files inside its own "files" folder, also inside the DuckDB folder, when it names one.</li>
+ * </ul>
+ * Everything else is off, and locked so SQL can't turn it on: other files, URLs, extensions (installing and loading).
+ * DuckDB's memory and threads are limited, because DuckDB's memory is outside Java's heap.
+ *
+ * <p>Only the settings below reach DuckDB; any other property (a user, a password from a form) is dropped. This driver
+ * doesn't register itself: the connector registry hands it out.
+ */
+public final class HelixDuckDBDriver implements Driver {
+
+  public static final String PREFIX = "jdbc:duckdb:";
+  public static final String ROOT_PROPERTY = "helix.duckdb.root";
+  public static final String ROOT_ENV = "HELIX_DUCKDB_ROOT";
+  /** The connection's database file, relative to the DuckDB folder, when the URL is just {@value #PREFIX}. */
+  public static final String FILE = "file";
+
+  private static final Pattern MEMORY = Pattern.compile( "(?i)\\d{1,7}(\\.\\d{1,3})?\\s?(B|KB|MB|GB|TB|KIB|MIB|GIB|TIB)" );
+  private static final int MAX_THREADS = 256;
+
+  private final Driver duckdb;
+  private final Function<String, String> config;
+
+  public HelixDuckDBDriver() {
+    this( new org.duckdb.DuckDBDriver(), HelixDuckDBDriver::fromSystem );
+  }
+
+  HelixDuckDBDriver( Driver duckdb, Function<String, String> config ) {
+    this.duckdb = duckdb;
+    this.config = config;
+  }
+
+  private static String fromSystem( String name ) {
+    return ROOT_PROPERTY.equals( name ) ? System.getProperty( name ) : System.getenv( name );
+  }
+
+  @Override
+  public boolean acceptsURL( String url ) {
+    return url != null && url.startsWith( PREFIX );
+  }
+
+  @Override
+  public Connection connect( String url, Properties info ) throws SQLException {
+    if ( !acceptsURL( url ) ) {
+      return null;
+    }
+    Path root = root();
+    String path = url.substring( PREFIX.length() );
+    if ( path.isEmpty() && info != null ) {
+      path = info.getProperty( FILE, "" );
+    }
+    Path database = inside( root, path, "database file" );
+    try {
+      Files.createDirectories( database.getParent() );
+    } catch ( IOException e ) {
+      throw new SQLException( "DuckDB: can't make the database file's folder", "58030", e );
+    }
+    insideReally( root, database.getParent(), "database file" );
+    if ( Files.exists( database, LinkOption.NOFOLLOW_LINKS ) ) {
+      insideReally( root, database, "database file" );
+    }
+    Connection c = duckdb.connect( PREFIX + database, settings( root, database, info == null ? new Properties() : info ) );
+    return c == null ? null : MaxRows.wrap( c );
+  }
+
+  /** The DuckDB settings for a connection: the allowed ones from {@code info}, then the fixed ones. */
+  Properties settings( Path root, Path database, Properties info ) throws SQLException {
+    Properties p = new Properties();
+    String mode = text( info, "access_mode" );
+    if ( mode != null ) {
+      switch ( mode.toLowerCase( Locale.ROOT ) ) {
+        case "automatic" -> p.setProperty( "access_mode", "AUTOMATIC" );
+        case "read_only" -> p.setProperty( "access_mode", "READ_ONLY" );
+        default -> throw new SQLException( "DuckDB: access must be automatic or read_only", "22023" );
+      }
+    }
+    String memory = text( info, "memory_limit" );
+    if ( memory != null ) {
+      if ( !MEMORY.matcher( memory ).matches() ) {
+        throw new SQLException( "DuckDB: the memory limit must be a size such as 512MB or 2GB", "22023" );
+      }
+      p.setProperty( "memory_limit", memory.replace( " ", "" ) );
+    }
+    String threads = text( info, "threads" );
+    if ( threads != null ) {
+      int n;
+      try {
+        n = Integer.parseInt( threads );
+      } catch ( NumberFormatException e ) {
+        n = 0;
+      }
+      if ( n < 1 || n > MAX_THREADS ) {
+        throw new SQLException( "DuckDB: threads must be between 1 and " + MAX_THREADS, "22023" );
+      }
+      p.setProperty( "threads", Integer.toString( n ) );
+    }
+    String files = text( info, "files" );
+    if ( files != null ) {
+      Path folder = inside( root, files, "files folder" );
+      try {
+        Files.createDirectories( folder );
+      } catch ( IOException e ) {
+        throw new SQLException( "DuckDB: can't make the files folder", "58030", e );
+      }
+      insideReally( root, folder, "files folder" );
+      p.setProperty( "allowed_directories", "['" + folder.toString().replace( "'", "''" ) + "/']" );
+    }
+    p.setProperty( "temp_directory", database + ".tmp" );
+    p.setProperty( "enable_external_access", "false" );
+    p.setProperty( "autoinstall_known_extensions", "false" );
+    p.setProperty( "autoload_known_extensions", "false" );
+    p.setProperty( "allow_community_extensions", "false" );
+    p.setProperty( "allow_unsigned_extensions", "false" );
+    p.setProperty( "lock_configuration", "true" );
+    return p;
+  }
+
+  private static String text( Properties info, String name ) {
+    String v = info.getProperty( name );
+    return v == null || v.isBlank() ? null : v.trim();
+  }
+
+  /** The DuckDB folder, which must exist. */
+  Path root() throws SQLException {
+    String r = config.apply( ROOT_PROPERTY );
+    if ( r == null || r.isBlank() ) {
+      r = config.apply( ROOT_ENV );
+    }
+    if ( r == null || r.isBlank() ) {
+      throw new SQLException( "DuckDB: no DuckDB folder is set. The administrator sets it with " + ROOT_ENV
+        + " (or -D" + ROOT_PROPERTY + ")", "08001" );
+    }
+    try {
+      Path p = Path.of( r );
+      if ( !p.isAbsolute() || !Files.isDirectory( p ) ) {
+        throw new SQLException( "DuckDB: the DuckDB folder must be an existing folder, given as a full path", "08001" );
+      }
+      return p.toRealPath();
+    } catch ( IOException | InvalidPathException e ) {
+      throw new SQLException( "DuckDB: the DuckDB folder can't be read", "08001", e );
+    }
+  }
+
+  /** {@code relative} resolved inside {@code root}; refused when it is absolute, empty or climbs out. */
+  static Path inside( Path root, String relative, String what ) throws SQLException {
+    String r = relative.trim();
+    if ( r.isEmpty() || r.indexOf( '\0' ) >= 0 || r.contains( "?" ) || r.contains( ";" ) || r.contains( ":" )
+      || r.startsWith( "/" ) || r.startsWith( "\\" ) || r.startsWith( "~" ) ) {
+      throw new SQLException( "DuckDB: the " + what + " must be a path inside the DuckDB folder, such as "
+        + "sales/sales.duckdb", "08001" );
+    }
+    Path p;
+    try {
+      p = root.resolve( r ).normalize();
+    } catch ( InvalidPathException e ) {
+      throw new SQLException( "DuckDB: the " + what + " isn't a valid path", "08001" );
+    }
+    for ( Path part : root.relativize( p ) ) {
+      if ( part.toString().equals( ".." ) ) {
+        throw new SQLException( "DuckDB: the " + what + " must stay inside the DuckDB folder", "08001" );
+      }
+    }
+    if ( !p.startsWith( root ) || p.equals( root ) ) {
+      throw new SQLException( "DuckDB: the " + what + " must stay inside the DuckDB folder", "08001" );
+    }
+    return p;
+  }
+
+  /** Refuses {@code p} when, with links followed, it is outside {@code root}. */
+  static void insideReally( Path root, Path p, String what ) throws SQLException {
+    try {
+      if ( !p.toRealPath().startsWith( root ) ) {
+        throw new SQLException( "DuckDB: the " + what + " leads outside the DuckDB folder", "08001" );
+      }
+    } catch ( IOException e ) {
+      throw new SQLException( "DuckDB: the " + what + " can't be read", "08001", e );
+    }
+  }
+
+  @Override
+  public DriverPropertyInfo[] getPropertyInfo( String url, Properties info ) {
+    return new DriverPropertyInfo[ 0 ];
+  }
+
+  @Override
+  public int getMajorVersion() {
+    return duckdb.getMajorVersion();
+  }
+
+  @Override
+  public int getMinorVersion() {
+    return duckdb.getMinorVersion();
+  }
+
+  @Override
+  public boolean jdbcCompliant() {
+    return false;
+  }
+
+  @Override
+  public Logger getParentLogger() throws SQLFeatureNotSupportedException {
+    throw new SQLFeatureNotSupportedException();
+  }
+}

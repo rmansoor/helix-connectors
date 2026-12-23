@@ -91,6 +91,24 @@
           <groupId>org.apache.maven.plugins</groupId>
           <artifactId>maven-failsafe-plugin</artifactId>
           <version>3.2.5</version>
+          <!-- the conformance kit, run by the profiles conformance and conformance-in-process -->
+          <executions>
+            <execution>
+              <goals>
+                <goal>integration-test</goal>
+                <goal>verify</goal>
+              </goals>
+              <configuration>
+                <systemPropertyVariables>
+                  <connector.manifest>${project.basedir}/src/main/hpk/helix-plugin.json</connector.manifest>
+                  <connector.server>${connector.server}</connector.server>
+                  <connector.sbom>${project.build.directory}/bom.json</connector.sbom>
+                  <connector.version>${project.version}</connector.version>
+                  <connector.out>${project.build.directory}/hpk</connector.out>
+                </systemPropertyVariables>
+              </configuration>
+            </execution>
+          </executions>
         </plugin>
       </plugins>
     </pluginManagement>
@@ -257,23 +275,24 @@
           <plugin>
             <groupId>org.apache.maven.plugins</groupId>
             <artifactId>maven-failsafe-plugin</artifactId>
-            <executions>
-              <execution>
-                <goals>
-                  <goal>integration-test</goal>
-                  <goal>verify</goal>
-                </goals>
-                <configuration>
-                  <systemPropertyVariables>
-                    <connector.manifest>${project.basedir}/src/main/hpk/helix-plugin.json</connector.manifest>
-                    <connector.server>${connector.server}</connector.server>
-                    <connector.sbom>${project.build.directory}/bom.json</connector.sbom>
-                    <connector.version>${project.version}</connector.version>
-                    <connector.out>${project.build.directory}/hpk</connector.out>
-                  </systemPropertyVariables>
-                </configuration>
-              </execution>
-            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+    <profile>
+      <!-- a connector whose database runs inside the test (DuckDB, files): the kit always runs. The module marks
+           itself with src/test/in-process-kit, and its ci.json says "db": "none". -->
+      <id>conformance-in-process</id>
+      <activation>
+        <file>
+          <exists>${basedir}/src/test/in-process-kit</exists>
+        </file>
+      </activation>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-failsafe-plugin</artifactId>
           </plugin>
         </plugins>
       </build>
