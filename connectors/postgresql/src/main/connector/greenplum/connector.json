@@ -1,0 +1,143 @@
+{
+  "descriptorVersion": 1,
+  "id": "greenplum",
+  "name": "Greenplum",
+  "description": "Greenplum 6 and later through the PostgreSQL protocol.",
+  "category": "warehouse",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.postgresql.Driver",
+    "urlTemplate": "jdbc:postgresql://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:postgresql:"
+    ],
+    "kettleType": "GREENPLUM",
+    "platformDialect": "POSTGRESQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 5432,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "sslmode",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "disable",
+        "prefer",
+        "require",
+        "verify-ca",
+        "verify-full"
+      ],
+      "default": "require",
+      "group": "advanced",
+      "help": "verify-full checks the server's certificate and name; use it for databases outside your own network."
+    },
+    {
+      "name": "sslrootcert",
+      "label": "CA certificate",
+      "type": "file",
+      "group": "advanced",
+      "showWhen": {
+        "property": "sslmode",
+        "equals": [
+          "verify-ca",
+          "verify-full"
+        ]
+      }
+    },
+    {
+      "name": "connectTimeout",
+      "label": "Connect timeout (seconds)",
+      "type": "int",
+      "default": 10,
+      "group": "advanced"
+    },
+    {
+      "name": "loginTimeout",
+      "label": "Sign-in timeout (seconds)",
+      "type": "int",
+      "default": 10,
+      "group": "advanced",
+      "help": "How long to wait for the database to accept the sign-in before giving up."
+    },
+    {
+      "name": "currentSchema",
+      "label": "Default schema",
+      "type": "string",
+      "group": "advanced"
+    },
+    {
+      "name": "ApplicationName",
+      "label": "Application name",
+      "type": "string",
+      "default": "Helix",
+      "group": "advanced",
+      "help": "Shown to the database administrator in pg_stat_activity."
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
