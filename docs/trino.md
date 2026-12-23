@@ -51,8 +51,9 @@ picks it from the descriptor's `platformDialect` (CWBA-645).
 ## Package and licences
 
 The driver is one shaded jar: its own code and 30 libraries relocated under `io.trino.jdbc.$internal`, listed with their
-licences in `licenses/trino-jdbc-THIRD-PARTY.txt` (the jar carries no licence files of its own). One is Category B,
-recorded in `licenses/EXCEPTIONS.md`: `jakarta.annotation-api` 3.0.0, taken under EPL-2.0. No native code.
+licences in `licenses/trino-jdbc-THIRD-PARTY.txt` (the jar carries no licence files of its own). Two are Category B,
+recorded in `licenses/EXCEPTIONS.md`: `jakarta.annotation-api` 3.0.0, taken under EPL-2.0, and the Public Suffix List
+data okhttp carries (`PublicSuffixDatabase.list`), under MPL-2.0. No native code.
 
 ## Tests
 

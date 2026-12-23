@@ -7,8 +7,8 @@ trino-root 484. The jar carries no licence or NOTICE files of its own (its shade
 are below. Annotation classes the shade filter drops (error_prone_annotations, org.jetbrains annotations, jspecify)
 are listed but aren't in the jar.
 
-The one part under a Category B licence, jakarta.annotation-api (EPL-2.0), is recorded in EXCEPTIONS.md; its text is
-EPL-2.0.txt.
+Two parts are under a Category B licence and recorded in EXCEPTIONS.md: jakarta.annotation-api (EPL-2.0, text in
+EPL-2.0.txt) and the Public Suffix List data okhttp carries, PublicSuffixDatabase.list (MPL-2.0, text in MPL-2.0.txt).
 
 == Parts and their licences
 

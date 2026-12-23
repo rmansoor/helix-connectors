@@ -6,7 +6,9 @@ those of Snowflake's thin driver of the same release, net.snowflake:snowflake-jd
 dependencies (JNA, which the thin driver also declares, isn't in the shaded jar). Texts that the jar itself carries
 (META-INF/license/*, META-INF/*-LICENSE, META-INF/jsoup/LICENSE) travel inside it.
 
-Parts under a Category B licence (CDDL-1.1) are recorded in EXCEPTIONS.md; their text is CDDL-1.1.txt.
+Parts under a Category B licence are recorded in EXCEPTIONS.md: javax.annotation-api and javax.servlet-api (CDDL-1.1,
+text in CDDL-1.1.txt), and the Public Suffix List data Apache HttpClient carries, mozilla/public-suffix-list.txt
+(MPL-2.0, text in MPL-2.0.txt).
 
 == Parts and their licences
 
