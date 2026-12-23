@@ -21,5 +21,6 @@
     <module>connectors/sqlserver</module>
     <module>connectors/clickhouse</module>
     <module>connectors/duckdb</module>
+    <module>connectors/mysql</module>
   </modules>
 </project>

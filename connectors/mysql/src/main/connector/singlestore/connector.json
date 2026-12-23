@@ -1,0 +1,118 @@
+{
+  "descriptorVersion": 1,
+  "id": "singlestore",
+  "name": "SingleStore",
+  "description": "SingleStore (formerly MemSQL), self-managed or Helios. Uses the SingleStore JDBC driver, which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.singlestore.jdbc.Driver",
+    "urlTemplate": "jdbc:singlestore://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:singlestore:"
+    ],
+    "kettleType": "GENERIC",
+    "platformDialect": "GENERIC",
+    "handshakeTimeoutProperty": "socketTimeout",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "singlestore-jdbc-client-*.jar"
+    ],
+    "accepted": {
+      "versions": ">=1.0.0 <2.0.0"
+    },
+    "name": "SingleStore JDBC driver",
+    "className": "com.singlestore.jdbc.Driver",
+    "licence": "LGPL-2.1",
+    "licenceUrl": "https://github.com/memsql/S2-JDBC-Connector/blob/master/LICENSE",
+    "downloadUrl": "https://github.com/memsql/S2-JDBC-Connector/releases"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 3306,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "sslMode",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "disable",
+        "trust",
+        "verify-ca",
+        "verify-full"
+      ],
+      "default": "verify-full",
+      "group": "advanced"
+    },
+    {
+      "name": "connectTimeout",
+      "label": "Connect timeout (milliseconds)",
+      "type": "int",
+      "default": 10000,
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
