@@ -20,5 +20,6 @@
     <module>connectors/postgresql</module>
     <module>connectors/sqlserver</module>
     <module>connectors/clickhouse</module>
+    <module>connectors/duckdb</module>
   </modules>
 </project>

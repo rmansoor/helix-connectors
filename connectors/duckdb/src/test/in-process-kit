@@ -1,0 +1,2 @@
+The conformance kit of this connector needs no database container: DuckDB runs inside the test.
+This file turns on the profile conformance-in-process (connector-parent/pom.xml).

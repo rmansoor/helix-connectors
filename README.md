@@ -13,6 +13,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `template/` | What `scripts/new-connector.sh` copies for a new connector |
 | `scripts/` | `new-connector.sh`, `kit-db.sh` (test databases in Docker), `assemble.py` and `check-licences.py` (run by the build) |
 | `docs/licences.md` | Which drivers may ship and how the build enforces it |
+| `docs/duckdb.md` | DuckDB: the DuckDB folder, what a connection may reach, memory and threads |
 
 ## Drivers and licences
 
@@ -35,7 +36,8 @@ mvn -pl connectors/postgresql -am verify  # licence gate, package parts, conform
 scripts/kit-db.sh postgres stop
 ```
 
-Without `KIT_DB_HOST`, `verify` builds and checks the package but skips the kit. `KIT_DB_PORT_BASE=<n>` moves the
+Without `KIT_DB_HOST`, `verify` builds and checks the package but skips the kit. A connector whose database runs
+inside the test (DuckDB) has `src/test/in-process-kit` and `"db": "none"` in its `ci.json`: its kit always runs. `KIT_DB_PORT_BASE=<n>` moves the
 test database's host port when the default one is taken.
 
 ## Add a connector
