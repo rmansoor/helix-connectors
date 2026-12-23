@@ -1,0 +1,49 @@
+{
+  "descriptorVersion": 1,
+  "id": "snowflake",
+  "name": "Snowflake",
+  "description": "Snowflake accounts, signing in with a password or a key pair.",
+  "category": "warehouse",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.snowflake.HelixSnowflakeDriver",
+    "urlTemplate": "jdbc:snowflake://{host}:{port}/?db={database}",
+    "urlPrefixes": ["jdbc:snowflake:"],
+    "kettleType": "SNOWFLAKEHV",
+    "platformDialect": "SNOWFLAKEHV",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": { "source": "bundled", "nativeCode": true },
+  "properties": [
+    { "name": "host", "label": "Account host", "type": "string", "required": true, "group": "basic",
+      "help": "The account's host name, for example myorg-myaccount.snowflakecomputing.com." },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": 443, "group": "basic" },
+    { "name": "database", "label": "Database", "type": "string", "required": true, "group": "basic" },
+    { "name": "warehouse", "label": "Warehouse", "type": "string", "group": "basic",
+      "help": "The warehouse that runs the queries; empty uses the user's default." },
+    { "name": "schema", "label": "Schema", "type": "string", "group": "basic" },
+    { "name": "role", "label": "Role", "type": "string", "group": "basic",
+      "help": "Empty uses the user's default role." },
+    { "name": "user", "label": "User", "type": "string", "required": true, "group": "auth" },
+    { "name": "password", "label": "Password", "type": "string", "secret": true, "group": "auth" },
+    { "name": "authenticator", "label": "Sign-in", "type": "enum", "values": ["snowflake", "snowflake_jwt"],
+      "default": "snowflake", "group": "auth",
+      "help": "snowflake: user and password. snowflake_jwt: key pair, with the private key below." },
+    { "name": "private_key_base64", "label": "Private key (PEM or Base64)", "type": "text", "secret": true,
+      "group": "auth", "showWhen": { "property": "authenticator", "equals": ["snowflake_jwt"] } },
+    { "name": "private_key_pwd", "label": "Private key passphrase", "type": "string", "secret": true,
+      "group": "auth", "showWhen": { "property": "authenticator", "equals": ["snowflake_jwt"] } },
+    { "name": "loginTimeout", "label": "Sign-in timeout (seconds)", "type": "int", "default": 30, "group": "advanced" },
+    { "name": "networkTimeout", "label": "Network timeout (milliseconds)", "type": "int", "default": 0,
+      "group": "advanced", "help": "0 waits as long as a query runs." },
+    { "name": "JDBC_QUERY_RESULT_FORMAT", "label": "Result format", "type": "enum", "values": ["JSON", "ARROW"],
+      "default": "JSON", "group": "advanced",
+      "help": "ARROW is faster for large results but needs the JVM option --add-opens=java.base/java.nio=ALL-UNNAMED." }
+  ],
+  "auth": [
+    { "id": "password", "label": "User and password", "properties": ["user", "password"] },
+    { "id": "key-pair", "label": "Key pair", "properties": ["user", "authenticator", "private_key_base64", "private_key_pwd"] }
+  ],
+  "capabilities": ["read", "write", "replace", "upsert", "browse", "sql", "test", "transactions", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 30, "queryTimeoutSeconds": 3600, "fetchSize": 10000, "maxPoolSize": 20 }
+}
