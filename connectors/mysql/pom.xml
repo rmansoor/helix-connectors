@@ -11,7 +11,7 @@
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-mysql</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
   <name>Helix connector: MySQL</name>
 
   <properties>
