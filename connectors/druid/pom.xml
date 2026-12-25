@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-651: Apache Druid on org.apache.calcite.avatica:avatica-core (The Apache License, Version 2.0). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-druid</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Apache Druid</name>
+
+  <properties>
+    <connector.id>druid</connector.id>
+    <!-- Category-B licences of unmodified parts the vendor's driver bundles, each recorded in licenses/EXCEPTIONS.md:
+    <licence.extra>|EPL-2.0</licence.extra> -->
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
+      <groupId>org.apache.calcite.avatica</groupId>
+      <artifactId>avatica-core</artifactId>
+      <version>1.30.0</version>
+    </dependency>
+  </dependencies>
+</project>

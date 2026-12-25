@@ -11,7 +11,8 @@
 # gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
 # mongodb (MongoDB 8.2 with a root user kit, signing in against admin), opensearch (OpenSearch 2.19 over HTTPS with its
 # security plugin's demo certificates, user admin; KIT_DB_CA is its CA), exasol (Exasol 8, amd64 only, privileged,
-# a user kit made through the image's SYS account) (see the case below). KIT_DB_PORT_BASE moves
+# a user kit made through the image's SYS account), druid (Druid 39's services in one container, no sign-in) (see the
+# case below). KIT_DB_PORT_BASE moves
 # the host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
@@ -32,6 +33,7 @@ case "$db" in
   mongodb)    image=mongo:8.2; port=$((17017 + base)); inner=27017 ;;
   opensearch) image=opensearchproject/opensearch:2.19.4; port=$((19200 + base)); inner=9200 ;;
   exasol)     image=exasol/docker-db:2026.1.2; port=$((18563 + base)); inner=8563 ;;
+  druid)      image=apache/druid:39.0.0; port=$((18888 + base)); inner=8888 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -64,6 +66,9 @@ ready() {
             exa kit "$KIT_DB_PASSWORD" "SELECT 1;" && return 0
             exa sys exasol "CREATE USER kit IDENTIFIED BY \"$KIT_DB_PASSWORD\";" \
               && exa sys exasol "GRANT DBA TO kit;" && exa kit "$KIT_DB_PASSWORD" "SELECT 1;" ;;
+    # the Router answers before a Broker has joined: ready once SQL works
+    druid) curl -sf -m 20 -X POST -H 'Content-Type: application/json' "http://127.0.0.1:$port/druid/v2/sql" \
+             -d '{"query":"SELECT 1 AS x"}' 2>/dev/null | grep -q '"x":1' ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -156,6 +161,15 @@ CFG
         # account makes the user kit with the generated password once the database is up. KIT_DB_NAME is unused.
         docker run -d --name "$name" --platform linux/amd64 --privileged --stop-timeout 120 \
           -p "127.0.0.1:$port:$inner" "$image" >/dev/null ;;
+      druid)
+        # Druid 39, all its services in one container (the image's quickstart scripts need Python or Perl, which it
+        # lacks): ZooKeeper, then coordinator-overlord, broker, router, historical and middleManager with the
+        # nano-quickstart settings. amd64 only. No sign-in and plain HTTP, on 127.0.0.1 only; KIT_DB_NAME and the
+        # password are unused.
+        user=""
+        docker run -d --name "$name" --platform linux/amd64 -p "127.0.0.1:$port:$inner" -e DRUID_LOG_DIR=/tmp/druid-log \
+          --entrypoint sh "$image" -c 'mkdir -p /tmp/druid-log && cd /opt/druid && (bin/run-zk conf > /tmp/druid-log/zk.out 2>&1 &) && sleep 8 && for s in coordinator-overlord broker router historical middleManager; do (bin/run-druid "$s" conf/druid/single-server/nano-quickstart > "/tmp/druid-log/$s.out" 2>&1 &); done; exec sleep infinity' \
+          >/dev/null ;;
       spanner)
         # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
         user=kit-project
@@ -167,7 +181,7 @@ CFG
     [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
     [ "$db" = opensearch ] && printf 'KIT_DB_CA=%s\n' "$state/opensearch-ca.pem" >> "$envf"
     export KIT_DB_PASSWORD="$pw"
-    tries=90; [ "$db" = exasol ] && tries=300  # Exasol takes minutes to start
+    tries=90; [ "$db" = exasol ] || [ "$db" = druid ] && tries=300  # Exasol and Druid take minutes to start
     for _ in $(seq 1 $tries); do ready && break; sleep 2; done
     ready || { echo "$db didn't become ready" >&2; docker logs "$name" 2>&1 | tail -20 >&2; exit 1; }
     echo "$db is ready on 127.0.0.1:$port; eval \"\$(scripts/kit-db.sh $db env)\" sets KIT_DB_*" >&2 ;;

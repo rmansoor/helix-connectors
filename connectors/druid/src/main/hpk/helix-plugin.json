@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-druid",
+  "name": "Apache Druid connector",
+  "description": "Apache Druid, read only, through Apache Calcite Avatica's JDBC driver (Apache-2.0), which comes with the connector.",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "druid"
+    ]
+  }
+}

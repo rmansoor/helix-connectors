@@ -1,0 +1,104 @@
+{
+  "descriptorVersion": 1,
+  "id": "druid",
+  "name": "Apache Druid",
+  "description": "Apache Druid 28 and later, read only, through its SQL API (Apache Calcite Avatica, which comes with the connector). Connect to the Router or a Broker.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.druid.HelixDruidDriver",
+    "urlTemplate": "jdbc:druid://{host}:{port}",
+    "urlPrefixes": [
+      "jdbc:druid:"
+    ],
+    "kettleType": "GENERIC",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic",
+      "help": "The Druid Router (or a Broker)."
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 8888,
+      "group": "basic",
+      "help": "8888 for the Router, 8082 for a Broker; 9088 or 8282 with TLS, as your cluster is set up."
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "tls",
+      "label": "TLS (https)",
+      "type": "bool",
+      "default": true,
+      "group": "advanced",
+      "help": "With TLS off, a password is sent only to this computer (localhost)."
+    },
+    {
+      "name": "path",
+      "label": "SQL path",
+      "type": "string",
+      "group": "advanced",
+      "help": "Empty: /druid/v2/sql/avatica/."
+    },
+    {
+      "name": "timeZone",
+      "label": "Time zone",
+      "type": "string",
+      "group": "advanced",
+      "help": "The time zone times are shown in. Druid keeps them in UTC.",
+      "default": "UTC"
+    }
+  ],
+  "auth": [
+    {
+      "id": "none",
+      "label": "No sign-in",
+      "properties": []
+    },
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "browse",
+    "sql",
+    "test",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
