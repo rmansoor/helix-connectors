@@ -31,7 +31,7 @@ case "$db" in
               rest=$((19020 + base)) ;;
   mongodb)    image=mongo:8.2; port=$((17017 + base)); inner=27017 ;;
   opensearch) image=opensearchproject/opensearch:2.19.4; port=$((19200 + base)); inner=9200 ;;
-  exasol)     image=exasol/docker-db:2025.1.17; port=$((18563 + base)); inner=8563 ;;
+  exasol)     image=exasol/docker-db:2026.1.2; port=$((18563 + base)); inner=8563 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -55,8 +55,8 @@ ready() {
                   "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s" >/dev/null 2>&1 \
                 && { [ -s "$state/opensearch-ca.pem" ] || docker cp "$name:/usr/share/opensearch/config/root-ca.pem" \
                   "$state/opensearch-ca.pem" >/dev/null 2>&1; } ;;
-    exasol) docker logs "$name" 2>&1 | grep -qi "database.*ready\|exasol is ready\|Started" \
-              && (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null ;;
+    # the port opens before the database does: ready is a TLS handshake that returns the server's certificate
+    exasol) echo | openssl s_client -connect "127.0.0.1:$port" 2>/dev/null | grep -q "BEGIN CERTIFICATE" ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -161,7 +161,8 @@ CFG
     [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
     [ "$db" = opensearch ] && printf 'KIT_DB_CA=%s\n' "$state/opensearch-ca.pem" >> "$envf"
     export KIT_DB_PASSWORD="$pw"
-    for _ in $(seq 1 90); do ready && break; sleep 2; done
+    tries=90; [ "$db" = exasol ] && tries=300  # Exasol takes minutes to start
+    for _ in $(seq 1 $tries); do ready && break; sleep 2; done
     ready || { echo "$db didn't become ready" >&2; docker logs "$name" 2>&1 | tail -20 >&2; exit 1; }
     echo "$db is ready on 127.0.0.1:$port; eval \"\$(scripts/kit-db.sh $db env)\" sets KIT_DB_*" >&2 ;;
   env)
