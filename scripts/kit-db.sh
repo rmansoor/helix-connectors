@@ -10,7 +10,8 @@
 # PostgreSQL next to it; KIT_DB_CA is its self-signed certificate), spanner (Google's Apache-2.0 Cloud Spanner emulator,
 # gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
 # mongodb (MongoDB 8.2 with a root user kit, signing in against admin), opensearch (OpenSearch 2.19 over HTTPS with its
-# security plugin's demo certificates, user admin; KIT_DB_CA is its CA) (see the case below). KIT_DB_PORT_BASE moves
+# security plugin's demo certificates, user admin; KIT_DB_CA is its CA), exasol (Exasol 8, amd64 only, privileged,
+# the image's own SYS account) (see the case below). KIT_DB_PORT_BASE moves
 # the host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
@@ -30,6 +31,7 @@ case "$db" in
               rest=$((19020 + base)) ;;
   mongodb)    image=mongo:8.2; port=$((17017 + base)); inner=27017 ;;
   opensearch) image=opensearchproject/opensearch:2.19.4; port=$((19200 + base)); inner=9200 ;;
+  exasol)     image=exasol/docker-db:2025.1.17; port=$((18563 + base)); inner=8563 ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -53,6 +55,8 @@ ready() {
                   "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s" >/dev/null 2>&1 \
                 && { [ -s "$state/opensearch-ca.pem" ] || docker cp "$name:/usr/share/opensearch/config/root-ca.pem" \
                   "$state/opensearch-ca.pem" >/dev/null 2>&1; } ;;
+    exasol) docker logs "$name" 2>&1 | grep -qi "database.*ready\|exasol is ready\|Started" \
+              && (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -140,6 +144,12 @@ CFG
         rm -f "$state/opensearch-ca.pem"
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e discovery.type=single-node \
           -e OPENSEARCH_INITIAL_ADMIN_PASSWORD="$pw" -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" "$image" >/dev/null ;;
+      exasol)
+        # Exasol 8 in Docker: amd64 only (emulated on Apple Silicon), privileged. The sign-in is the image's own SYS
+        # account; the container listens on 127.0.0.1 only and is removed afterwards. KIT_DB_NAME is unused.
+        user=sys; pw=exasol
+        docker run -d --name "$name" --platform linux/amd64 --privileged --stop-timeout 120 \
+          -p "127.0.0.1:$port:$inner" "$image" >/dev/null ;;
       spanner)
         # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
         user=kit-project

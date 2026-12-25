@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-vertica",
+  "name": "Vertica connector",
+  "description": "Vertica. Its JDBC driver is under the vendor's own licence, so you download the driver from the vendor and install it (Plugins > Connector drivers, or helix-plugins driver add).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "vertica"
+    ]
+  }
+}
