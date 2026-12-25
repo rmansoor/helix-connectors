@@ -111,6 +111,20 @@ class PinotConformanceIT extends JdbcKit {
     return http.send( b.build(), HttpResponse.BodyHandlers.ofString( StandardCharsets.UTF_8 ) );
   }
 
+  /** POSTs {@code json} until the controller takes it (2xx), or 409 (it is already there), for up to 3 minutes. */
+  private static void created( HttpClient http, String url, String json ) throws Exception {
+    long until = System.nanoTime() + Duration.ofMinutes( 3 ).toNanos();
+    HttpResponse<String> r;
+    do {
+      r = send( http, "POST", url, "application/json", json );
+      if ( r.statusCode() / 100 == 2 || r.statusCode() == 409 ) {
+        return;
+      }
+      Thread.sleep( 5000 );
+    } while ( System.nanoTime() < until );
+    throw new IllegalStateException( "fixture set-up failed: " + url + " answered " + r.statusCode() + " " + r.body() );
+  }
+
   @Override
   protected Fixture fixture() {
     Endpoint e = endpoint();
@@ -120,11 +134,9 @@ class PinotConformanceIT extends JdbcKit {
     try {
       send( http, "DELETE", controller + "/tables/" + TABLE + "?type=offline", null, null );
       send( http, "DELETE", controller + "/schemas/" + TABLE, null, null );
-      HttpResponse<String> schema = send( http, "POST", controller + "/schemas", "application/json", SCHEMA );
-      HttpResponse<String> table = send( http, "POST", controller + "/tables", "application/json", TABLE_CONFIG );
-      if ( schema.statusCode() / 100 != 2 || table.statusCode() / 100 != 2 ) {
-        throw new IllegalStateException( "fixture set-up failed: " + schema.body() + " " + table.body() );
-      }
+      // a controller that has just started can answer 500 (TimeoutException) while its cluster settles: try again
+      created( http, controller + "/schemas", SCHEMA );
+      created( http, controller + "/tables", TABLE_CONFIG );
       String boundary = "helix-kit-" + System.nanoTime();
       String multipart = "--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"rows.json\""
         + "\r\nContent-Type: application/json\r\n\r\n" + ROWS + "\r\n--" + boundary + "--\r\n";
