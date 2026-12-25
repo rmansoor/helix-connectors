@@ -41,13 +41,13 @@ class PinotConformanceIT extends JdbcKit {
   private static final String SCHEMA = "{\"schemaName\":\"kit_types\",\"enableColumnBasedNullHandling\":true,"
     + "\"dimensionFieldSpecs\":[{\"name\":\"id\",\"dataType\":\"LONG\"},{\"name\":\"name\",\"dataType\":\"STRING\"},"
     + "{\"name\":\"ok\",\"dataType\":\"BOOLEAN\"}],\"metricFieldSpecs\":[{\"name\":\"ratio\",\"dataType\":\"DOUBLE\"},"
-    + "{\"name\":\"amount\",\"dataType\":\"BIG_DECIMAL\"}],\"dateTimeFieldSpecs\":[{\"name\":\"at_ts\",\"dataType\":"
+    + "{\"name\":\"price\",\"dataType\":\"BIG_DECIMAL\"}],\"dateTimeFieldSpecs\":[{\"name\":\"at_ts\",\"dataType\":"
     + "\"TIMESTAMP\",\"format\":\"1:MILLISECONDS:TIMESTAMP\",\"granularity\":\"1:MILLISECONDS\"}]}";
   private static final String TABLE_CONFIG = "{\"tableName\":\"kit_types\",\"tableType\":\"OFFLINE\","
     + "\"segmentsConfig\":{\"replication\":\"1\",\"timeColumnName\":\"at_ts\"},\"tenants\":{},\"tableIndexConfig\":{},"
     + "\"metadata\":{}}";
-  private static final String ROWS = "{\"id\":1,\"name\":\"Zoë – 東京\",\"ok\":true,\"ratio\":0.25,\"amount\":\"12.50\","
-    + "\"at_ts\":\"2026-12-22 10:15:30\"}\n{\"id\":2,\"name\":\"plain\",\"ok\":false,\"ratio\":1.5,\"amount\":\"-3\","
+  private static final String ROWS = "{\"id\":1,\"name\":\"Zoë – 東京\",\"ok\":true,\"ratio\":0.25,\"price\":\"12.50\","
+    + "\"at_ts\":\"2026-12-22 10:15:30\"}\n{\"id\":2,\"name\":\"plain\",\"ok\":false,\"ratio\":1.5,\"price\":\"-3\","
     + "\"at_ts\":\"1999-01-01 00:00:00\"}\n{\"id\":3,\"at_ts\":\"2000-06-15 12:00:00\"}\n";
 
   private Driver driver;
@@ -130,7 +130,9 @@ class PinotConformanceIT extends JdbcKit {
     Endpoint e = endpoint();
     String controller = "http://" + e.host() + ":" + e.port();
     String broker = "http://" + e.host() + ":" + env( "KIT_DB_BROKER_PORT" );
-    HttpClient http = HttpClient.newBuilder().connectTimeout( Duration.ofSeconds( 15 ) ).build();
+    // HTTP/1.1: the default HTTP/2 upgrade on http:// (h2c) loses the POST body on Pinot's REST server
+    HttpClient http = HttpClient.newBuilder().version( HttpClient.Version.HTTP_1_1 )
+      .connectTimeout( Duration.ofSeconds( 15 ) ).build();
     try {
       send( http, "DELETE", controller + "/tables/" + TABLE + "?type=offline", null, null );
       send( http, "DELETE", controller + "/schemas/" + TABLE, null, null );
@@ -165,15 +167,15 @@ class PinotConformanceIT extends JdbcKit {
     } catch ( Exception x ) {
       throw new IllegalStateException( "fixture set-up failed: " + x.getMessage(), x );
     }
-    // Pinot lists a table's columns by name
-    List<Column> columns = List.of( Column.of( "amount", PortableType.DECIMAL ), Column.of( "at_ts",
-      PortableType.TIMESTAMP ), Column.of( "id", PortableType.INTEGER ), Column.of( "name", PortableType.STRING ),
-      Column.of( "ok", PortableType.BOOLEAN ), Column.of( "ratio", PortableType.DOUBLE ) );
+    // Pinot lists a table's columns by name; the kit takes the first (at_ts: unique, never null) as the key
+    List<Column> columns = List.of( Column.of( "at_ts", PortableType.TIMESTAMP ), Column.of( "id",
+      PortableType.INTEGER ), Column.of( "name", PortableType.STRING ), Column.of( "ok", PortableType.BOOLEAN ),
+      Column.of( "price", PortableType.DECIMAL ), Column.of( "ratio", PortableType.DOUBLE ) );
     List<Object[]> rows = List.of(
-      new Object[] { new BigDecimal( "12.5" ), LocalDateTime.of( 2026, 12, 22, 10, 15, 30 ), 1L, "Zoë – 東京", true,
+      new Object[] { LocalDateTime.of( 2026, 12, 22, 10, 15, 30 ), 1L, "Zoë – 東京", true, new BigDecimal( "12.5" ),
         0.25 },
-      new Object[] { new BigDecimal( "-3" ), LocalDateTime.of( 1999, 1, 1, 0, 0 ), 2L, "plain", false, 1.5 },
-      new Object[] { null, LocalDateTime.of( 2000, 6, 15, 12, 0 ), 3L, null, null, null } );
+      new Object[] { LocalDateTime.of( 1999, 1, 1, 0, 0 ), 2L, "plain", false, new BigDecimal( "-3" ), 1.5 },
+      new Object[] { LocalDateTime.of( 2000, 6, 15, 12, 0 ), 3L, null, null, null, null } );
     return Fixture.of( new TableRef( Namespace.DEFAULT, TABLE ), columns, rows );
   }
 }
