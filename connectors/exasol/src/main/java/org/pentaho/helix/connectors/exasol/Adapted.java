@@ -35,6 +35,9 @@ import java.util.Locale;
  * <li>Exasol has no integer type: BIGINT and INTEGER are {@code DECIMAL(18,0)} and {@code DECIMAL(9,0)}. A
  * {@code DECIMAL} column with no decimals and up to 18 digits is reported as {@link Types#BIGINT}, in
  * {@code getColumns} and in result set metadata, so it reads as a whole number. Wider ones stay DECIMAL.</li>
+ * <li>The driver refuses a null of no type ({@code setNull(i, Types.NULL)}), and its {@code getParameterMetaData}
+ * fails with an ArrayIndexOutOfBoundsException on some statements. A typeless null takes the type bound to that
+ * parameter before, or VARCHAR; the metadata failure becomes a {@link java.sql.SQLFeatureNotSupportedException}.</li>
  * </ul>
  */
 final class Adapted implements InvocationHandler {
@@ -50,6 +53,8 @@ final class Adapted implements InvocationHandler {
   private final Connection connection;
   /** The statement's proxy, for a result set's getStatement (or null). */
   private final Object statement;
+  /** A prepared statement's parameter types, from the values bound so far (for a null without a type). */
+  private final java.util.Map<Integer, Integer> bound = new java.util.HashMap<>();
 
   private Adapted( Object target, Kind kind, Connection connection, Object statement ) {
     this.target = target;
@@ -105,9 +110,32 @@ final class Adapted implements InvocationHandler {
         }
       }
       case STATEMENT -> {
-        if ( name.equals( "setObject" ) && args != null && args.length >= 2 && target instanceof PreparedStatement ps
-          && bind( ps, (Integer) args[ 0 ], args[ 1 ] ) ) {
-          return null;
+        if ( target instanceof PreparedStatement ps && args != null && args.length >= 2
+          && args[ 0 ] instanceof Integer i ) {
+          if ( name.equals( "setNull" ) && args[ 1 ] instanceof Integer t && !NULL_TYPES.contains( t ) ) {
+            bound.put( i, t );
+          } else if ( name.equals( "setNull" ) ) {
+            // Exasol's driver refuses a null of no type: use the type bound before, or VARCHAR
+            ps.setNull( i, bound.getOrDefault( i, Types.VARCHAR ) );
+            return null;
+          } else if ( name.startsWith( "set" ) && args[ 1 ] != null ) {
+            Integer t = sqlType( args[ 1 ] );
+            if ( t != null ) {
+              bound.put( i, t );
+            }
+          }
+          if ( name.equals( "setObject" ) && bind( ps, i, args[ 1 ] ) ) {
+            return null;
+          }
+        }
+        if ( name.equals( "getParameterMetaData" ) ) {
+          try {
+            return m.invoke( target, args );
+          } catch ( InvocationTargetException e ) {
+            // the driver fails with ArrayIndexOutOfBoundsException on some statements: say it can't tell
+            throw e.getCause() instanceof SQLException x ? x : new java.sql.SQLFeatureNotSupportedException(
+              "Exasol: no parameter metadata for this statement", "0A000", e.getCause() );
+          }
         }
       }
       case RESULT_METADATA -> {
@@ -149,6 +177,30 @@ final class Adapted implements InvocationHandler {
       return proxy( proxy, d, Kind.RESULT_METADATA, ResultSetMetaData.class, null );
     }
     return out;
+  }
+
+  /** Types that say nothing about the column: a null bound with one of them takes the type bound before. */
+  static final java.util.Set<Integer> NULL_TYPES = java.util.Set.of( Types.NULL, Types.OTHER, Types.JAVA_OBJECT );
+
+  /** The SQL type of a bound value, or null when it doesn't tell. */
+  static Integer sqlType( Object v ) {
+    if ( v instanceof Long || v instanceof Integer || v instanceof Short || v instanceof Byte ) {
+      return Types.BIGINT;
+    } else if ( v instanceof java.math.BigDecimal ) {
+      return Types.DECIMAL;
+    } else if ( v instanceof Double || v instanceof Float ) {
+      return Types.DOUBLE;
+    } else if ( v instanceof Boolean ) {
+      return Types.BOOLEAN;
+    } else if ( v instanceof String ) {
+      return Types.VARCHAR;
+    } else if ( v instanceof LocalDate || v instanceof Date ) {
+      return Types.DATE;
+    } else if ( v instanceof LocalDateTime || v instanceof OffsetDateTime || v instanceof Instant
+      || v instanceof Timestamp ) {
+      return Types.TIMESTAMP;
+    }
+    return null;
   }
 
   /** Marks a getObject the driver answers itself. */

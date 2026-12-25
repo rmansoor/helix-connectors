@@ -125,4 +125,49 @@ class AdaptedTest {
     ok.setProperty( "connecttimeout", "15000" );
     org.junit.jupiter.api.Assertions.assertDoesNotThrow( () -> HelixExasolDriver.check( "jdbc:exa:h:8563", ok ) );
   }
+
+  @Test
+  void aTypelessNullTakesTheTypeBoundBefore() throws Exception {
+    List<String> calls = new ArrayList<>();
+    PreparedStatement ps = fake( PreparedStatement.class, Map.of(), calls );
+    Connection c = Adapted.wrap( fake( Connection.class, Map.of( "prepareStatement", ps ), calls ) );
+    PreparedStatement w = c.prepareStatement( "INSERT INTO t VALUES (?, ?)" );
+    w.setObject( 1, 7L );
+    w.setNull( 1, Types.NULL );
+    w.setNull( 2, Types.NULL );
+    assertTrue( calls.contains( "setNull[1, " + Types.BIGINT + "]" ), calls.toString() );
+    assertTrue( calls.contains( "setNull[2, " + Types.VARCHAR + "]" ), calls.toString() );
+  }
+
+  @Test
+  void aSilentHostTimesOut() throws Exception {
+    try ( java.net.ServerSocket silent = new java.net.ServerSocket( 0, 5, java.net.InetAddress.getLoopbackAddress() ) ) {
+      Properties p = new Properties();
+      p.setProperty( "connecttimeout", "1000" );
+      long t = System.nanoTime();
+      assertThrows( java.sql.SQLTimeoutException.class, () -> HelixExasolDriver.reachable( "jdbc:exa:127.0.0.1:"
+        + silent.getLocalPort(), p ) );
+      assertTrue( System.nanoTime() - t < 5_000_000_000L );
+    }
+  }
+
+  @Test
+  void aClosedPortIsUnreachable() throws Exception {
+    int port;
+    try ( java.net.ServerSocket s = new java.net.ServerSocket( 0, 5, java.net.InetAddress.getLoopbackAddress() ) ) {
+      port = s.getLocalPort();
+    }
+    SQLException e = assertThrows( SQLException.class, () -> HelixExasolDriver.reachable( "jdbc:exa:127.0.0.1:" + port,
+      new Properties() ) );
+    assertFalse( e instanceof java.sql.SQLTimeoutException );
+    assertEquals( "08001", e.getSQLState() );
+  }
+
+  @Test
+  void rangesAndListsAreLeftToTheDriver() {
+    org.junit.jupiter.api.Assertions.assertDoesNotThrow( () -> HelixExasolDriver.reachable(
+      "jdbc:exa:192.0.2.1..3:8563", new Properties() ) );
+    org.junit.jupiter.api.Assertions.assertDoesNotThrow( () -> HelixExasolDriver.reachable(
+      "jdbc:exa:a.example,b.example:8563", new Properties() ) );
+  }
 }
