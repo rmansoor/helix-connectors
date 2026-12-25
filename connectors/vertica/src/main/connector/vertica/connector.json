@@ -1,0 +1,132 @@
+{
+  "descriptorVersion": 1,
+  "id": "vertica",
+  "name": "Vertica",
+  "description": "Vertica 12 and later (Vertica Analytic Database, including Vertica Accelerated and Eon Mode). Uses the Vertica JDBC driver, which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.vertica.jdbc.Driver",
+    "urlTemplate": "jdbc:vertica://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:vertica:"
+    ],
+    "kettleType": "VERTICA5",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "vertica-jdbc-*.jar"
+    ],
+    "accepted": {
+      "sha256": [
+        "cc720c960d2280643b5c1d463a15e05a97fe9f456b30d1dfb5f16405ecbb0637",
+        "6e5d1a1b0af1eb74aa838a21639eeb1f908993eb970f3539b0b5ff0c317a4796",
+        "f2c95585468b3783c2eba8056796f8a2a975cdeb0ee598f378d5022cf6e078a7",
+        "f43c4ed61a9639d95214e00c888fd21c4ea283d60ca2ce06c6855a774ff5e583"
+      ]
+    },
+    "name": "Vertica JDBC driver",
+    "className": "com.vertica.jdbc.Driver",
+    "licence": "LicenseRef-Vertica-Client-License-Agreement",
+    "licenceUrl": "https://www.vertica.com/wp-content/uploads/2024/02/Vertica-Client-License-Agreement_Feb2023.pdf",
+    "downloadUrl": "https://www.vertica.com/download/vertica/client-drivers/"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 5433,
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "TLSmode",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "disable",
+        "prefer",
+        "require",
+        "verify-ca",
+        "verify-full"
+      ],
+      "default": "require",
+      "help": "verify-full checks the server's certificate and name; use it for databases outside your own network.",
+      "group": "advanced"
+    },
+    {
+      "name": "ConnectionLoadBalance",
+      "label": "Connection load balancing",
+      "type": "bool",
+      "default": false,
+      "help": "Lets the server hand the connection to another node of the cluster.",
+      "group": "advanced"
+    },
+    {
+      "name": "SearchPath",
+      "label": "Schema search path",
+      "type": "string",
+      "help": "For example public, myschema. Empty: the account's own.",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

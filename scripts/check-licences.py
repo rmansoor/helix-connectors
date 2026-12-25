@@ -76,8 +76,10 @@ def main():
             errors.append(f"licence.extra allows {x}, but licenses/EXCEPTIONS.md records no part under it")
     desc = json.loads((cdir / "connector.json").read_text(encoding="utf-8"))
     customer = desc.get("driver", {}).get("source") == "customer"
-    if customer and jars:
-        errors.append("the driver is customer-installed, yet lib/ has jars: " + ", ".join(jars))
+    # the module's own code (a driver wrapper, Apache-2.0) is the only jar a customer-driver connector may carry
+    own = f"helix-{pathlib.Path(a.module).resolve().name}-connector.jar"
+    if customer and [j for j in jars if j != own]:
+        errors.append("the driver is customer-installed, yet lib/ has jars: " + ", ".join(j for j in jars if j != own))
     if not jars and not customer and not (pathlib.Path(a.module) / "src/main/java").is_dir():
         errors.append("lib/ is empty: a bundled-driver connector needs its driver as a dependency")
     if errors:

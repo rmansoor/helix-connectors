@@ -1,0 +1,128 @@
+{
+  "descriptorVersion": 1,
+  "id": "exasol",
+  "name": "Exasol",
+  "description": "Exasol 8 and later, including Exasol SaaS and the Exasol Personal edition. Uses the Exasol JDBC driver, which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.exasol.HelixExasolDriver",
+    "urlTemplate": "jdbc:exa:{host}:{port}",
+    "urlPrefixes": [
+      "jdbc:exa:"
+    ],
+    "kettleType": "EXASOL4",
+    "platformDialect": "GENERIC",
+    "handshakeTimeoutProperty": "connecttimeout",
+    "validationQuery": "SELECT 1 FROM DUAL"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "exasol-jdbc-*.jar"
+    ],
+    "accepted": {
+      "sha256": [
+        "5fa530718a7765ab8bd4ed4c238a489e987cd67e99589f78b8f1d3623b848faf",
+        "952cba60e9b15daca0bf31dcb021718d32f5c3d5705713ae9a659d3e2764364d",
+        "91b11bd846b0c447a1e9fed86541bc2c1b4c9272f9a2d0f169e9ff0bca222d19",
+        "b56c690c01c190c79b4062452db69de250c28dd087477a619f79b2350c65e0af"
+      ]
+    },
+    "name": "Exasol JDBC driver",
+    "className": "com.exasol.jdbc.EXADriver",
+    "licence": "LicenseRef-EXAClient-License",
+    "licenceUrl": "https://repo1.maven.org/maven2/com/exasol/exasol-jdbc/26.2.11/exasol-jdbc-26.2.11-license.txt",
+    "downloadUrl": "https://docs.exasol.com/db/latest/connect_exasol/drivers/jdbc.htm"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "help": "One host, a range such as host1..3, or a comma-separated list of hosts.",
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 8563,
+      "group": "basic"
+    },
+    {
+      "name": "schema",
+      "label": "Schema",
+      "type": "string",
+      "help": "The schema opened after sign-in. Empty: none.",
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "encryption",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "0",
+        "1"
+      ],
+      "default": "1",
+      "help": "1 encrypts the connection (the default); 0 sends it in clear text.",
+      "group": "advanced"
+    },
+    {
+      "name": "validateservercertificate",
+      "label": "Check the server's certificate",
+      "type": "enum",
+      "values": [
+        "0",
+        "1"
+      ],
+      "default": "1",
+      "help": "1 checks the server's certificate (the default); 0 accepts any certificate, which is the way for a test server with a self-signed one.",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

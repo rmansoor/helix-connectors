@@ -4,8 +4,8 @@
   assemble.py --module connectors/<m> --lib target/connector-lib --out target/server [--extra=|CDDL-1.1]
 
 For every folder src/main/connector/<id>/ (connector.json, icon.svg): server/connectors/<id>/ gets those files, the
-jars from --lib in lib/ (none for a customer-installed driver) and the module's licenses/ folder. The manifest's
-provides.connectors must name exactly those ids. Then check-licences.py runs on each connector.
+jars from --lib in lib/ (none for a customer-installed driver: then only the module's own jar, below) and the module's
+licenses/ folder. The manifest's provides.connectors must name exactly those ids. Then check-licences.py runs on each connector.
 
 A module with code of its own (src/main/java, for example a driver wrapper) gets it as lib/helix-<module>-connector.jar,
 from target/classes, with the repository's LICENSE (Apache-2.0) as its licence text, and listed in target/bom.json
@@ -57,9 +57,12 @@ def main():
         if desc.get("id") != cid:
             print(f"src/main/connector/{cid}/connector.json has id {desc.get('id')}", file=sys.stderr)
             return 1
-        if desc.get("driver", {}).get("source") != "customer":
+        customer = desc.get("driver", {}).get("source") == "customer"
+        # a customer-installed driver's connector carries no driver, only its own code (a wrapper), if any
+        ship = ([] if customer else jars) + ([own] if own else [])
+        if ship:
             (dst / "lib").mkdir()
-            for j in jars + ([own] if own else []):
+            for j in ship:
                 shutil.copy(j, dst / "lib" / j.name)
         if (module / "licenses").is_dir():
             shutil.copytree(module / "licenses", dst / "licenses")

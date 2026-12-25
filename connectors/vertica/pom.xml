@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-647: Vertica. The driver is under the Vertica Client License Agreement, so the customer installs it (CWBA-772): this package has no
+       driver, and no driver jar is ever committed or packaged. -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-vertica</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Vertica</name>
+
+  <properties>
+    <connector.id>vertica</connector.id>
+    <!-- the driver the conformance kit installs as a customer would, for the test run only: fetched from Maven Central
+         with its SHA-256 pinned, into target/customer-drivers/, never into the package -->
+    <test.driver.version>25.3.0-0</test.driver.version>
+    <test.driver.sha256>f43c4ed61a9639d95214e00c888fd21c4ea283d60ca2ce06c6855a774ff5e583</test.driver.sha256>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>com.googlecode.maven-download-plugin</groupId>
+        <artifactId>download-maven-plugin</artifactId>
+        <version>1.9.0</version>
+        <executions>
+          <execution>
+            <id>customer-driver-for-tests</id>
+            <phase>pre-integration-test</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <uri>https://repo1.maven.org/maven2/com/vertica/jdbc/vertica-jdbc/${test.driver.version}/vertica-jdbc-${test.driver.version}.jar</uri>
+              <outputDirectory>${project.build.directory}/customer-drivers</outputDirectory>
+              <sha256>${test.driver.sha256}</sha256>
+              <skipCache>true</skipCache>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

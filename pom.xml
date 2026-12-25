@@ -31,5 +31,7 @@
     <module>connectors/spanner</module>
     <module>connectors/mongodb</module>
     <module>connectors/opensearch</module>
+    <module>connectors/vertica</module>
+    <module>connectors/exasol</module>
   </modules>
 </project>
