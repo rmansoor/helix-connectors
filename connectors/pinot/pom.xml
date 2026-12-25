@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-651: Apache Pinot. Its JDBC driver is Apache-2.0, but its 213 dependencies include LGPL, EPL and CDDL parts
+       (licence table: "ask"), so the customer installs it (CWBA-772): this package has no driver, only its wrapper, and no
+       driver jar is ever committed or packaged. -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-pinot</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Apache Pinot</name>
+
+  <properties>
+    <connector.id>pinot</connector.id>
+    <!-- the driver the conformance kit installs as a customer would, for the test run only: fetched from Maven Central
+         with its SHA-256 pinned, into target/customer-drivers/, never into the package -->
+    <test.driver.version>1.6.1</test.driver.version>
+    <test.driver.sha256>83bd9d034ccea1bf2a0615b59b80fcc350fbe1bb7d6d1d290822238c605c05df</test.driver.sha256>
+  </properties>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>com.googlecode.maven-download-plugin</groupId>
+        <artifactId>download-maven-plugin</artifactId>
+        <version>1.9.0</version>
+        <executions>
+          <execution>
+            <id>customer-driver-for-tests</id>
+            <phase>pre-integration-test</phase>
+            <goals>
+              <goal>wget</goal>
+            </goals>
+            <configuration>
+              <uri>https://repo1.maven.org/maven2/org/apache/pinot/pinot-jdbc-client/${test.driver.version}/pinot-jdbc-client-${test.driver.version}-shaded.jar</uri>
+              <outputDirectory>${project.build.directory}/customer-drivers</outputDirectory>
+              <sha256>${test.driver.sha256}</sha256>
+              <skipCache>true</skipCache>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+    </plugins>
+  </build>
+</project>

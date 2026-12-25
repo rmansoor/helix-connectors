@@ -11,8 +11,8 @@
 # gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
 # mongodb (MongoDB 8.2 with a root user kit, signing in against admin), opensearch (OpenSearch 2.19 over HTTPS with its
 # security plugin's demo certificates, user admin; KIT_DB_CA is its CA), exasol (Exasol 8, amd64 only, privileged,
-# a user kit made through the image's SYS account), druid (Druid 39's services in one container, no sign-in) (see the
-# case below). KIT_DB_PORT_BASE moves
+# a user kit made through the image's SYS account), druid (Druid 39's services in one container, no sign-in), pinot
+# (Pinot 1.6.1's empty quickstart, no sign-in; KIT_DB_BROKER_PORT is its broker) (see the case below). KIT_DB_PORT_BASE moves
 # the host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
@@ -34,6 +34,7 @@ case "$db" in
   opensearch) image=opensearchproject/opensearch:2.19.4; port=$((19200 + base)); inner=9200 ;;
   exasol)     image=exasol/docker-db:2026.1.2; port=$((18563 + base)); inner=8563 ;;
   druid)      image=apache/druid:39.0.0; port=$((18888 + base)); inner=8888 ;;
+  pinot)      image=apachepinot/pinot:1.6.1; port=$((19900 + base)); inner=9000; broker=$((18099 + base)) ;;
   *) echo "unknown database $db" >&2; exit 2 ;;
 esac
 
@@ -69,6 +70,10 @@ ready() {
     # the Router answers before a Broker has joined: ready once SQL works
     druid) curl -sf -m 20 -X POST -H 'Content-Type: application/json' "http://127.0.0.1:$port/druid/v2/sql" \
              -d '{"query":"SELECT 1 AS x"}' 2>/dev/null | grep -q '"x":1' ;;
+    # the controller answers before a broker and a server have joined
+    pinot) curl -sf -m 5 "http://127.0.0.1:$port/instances" 2>/dev/null | grep -q Broker_ \
+             && curl -sf -m 5 "http://127.0.0.1:$port/instances" 2>/dev/null | grep -q Server_ \
+             && curl -sf -m 5 "http://127.0.0.1:$broker/health" >/dev/null 2>&1 ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -170,6 +175,14 @@ CFG
         docker run -d --name "$name" --platform linux/amd64 -p "127.0.0.1:$port:$inner" -e DRUID_LOG_DIR=/tmp/druid-log \
           --entrypoint sh "$image" -c 'mkdir -p /tmp/druid-log && cd /opt/druid && (bin/run-zk conf > /tmp/druid-log/zk.out 2>&1 &) && sleep 8 && for s in coordinator-overlord broker router historical middleManager; do (bin/run-druid "$s" conf/druid/single-server/nano-quickstart > "/tmp/druid-log/$s.out" 2>&1 &); done; exec sleep infinity' \
           >/dev/null ;;
+      pinot)
+        # Pinot 1.6.1's quickstart cluster, empty (controller, broker and server in one container). No sign-in and plain
+        # HTTP, on 127.0.0.1 only. The JDBC driver finds the broker through the controller, which gives the container's
+        # own address: reachable from the host on Linux (CI), not from Docker Desktop on a Mac. KIT_DB_BROKER_PORT is
+        # the broker's REST port, for the fixture.
+        user=""
+        docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -p "127.0.0.1:$broker:8000" \
+          -e JAVA_OPTS="-Xms512m -Xmx2g" "$image" QuickStart -type EMPTY >/dev/null ;;
       spanner)
         # KIT_DB_USER is the project; the instance is kit-instance; KIT_DB_NAME the database (made once ready)
         user=kit-project
@@ -180,8 +193,9 @@ CFG
       "$port" "$user" "$pw" > "$envf"
     [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
     [ "$db" = opensearch ] && printf 'KIT_DB_CA=%s\n' "$state/opensearch-ca.pem" >> "$envf"
+    [ "$db" = pinot ] && printf 'KIT_DB_BROKER_PORT=%s\n' "$broker" >> "$envf"
     export KIT_DB_PASSWORD="$pw"
-    tries=90; [ "$db" = exasol ] || [ "$db" = druid ] && tries=300  # Exasol and Druid take minutes to start
+    tries=90; case "$db" in exasol|druid|pinot) tries=300 ;; esac  # Exasol, Druid and Pinot take minutes to start
     for _ in $(seq 1 $tries); do ready && break; sleep 2; done
     ready || { echo "$db didn't become ready" >&2; docker logs "$name" 2>&1 | tail -20 >&2; exit 1; }
     echo "$db is ready on 127.0.0.1:$port; eval \"\$(scripts/kit-db.sh $db env)\" sets KIT_DB_*" >&2 ;;

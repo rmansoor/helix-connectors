@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-pinot",
+  "name": "Apache Pinot connector",
+  "description": "Apache Pinot, read only. Its JDBC driver brings parts under LGPL, EPL and CDDL, so you download the driver and install it (Plugins > Connector drivers, or helix-plugins driver add).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "pinot"
+    ]
+  }
+}
