@@ -16,8 +16,6 @@
 
   <properties>
     <connector.id>exasol</connector.id>
-    <!-- TEMPORARY (CWBA-647): ExasolLeakProbeIT reads JDK internals to find what keeps the driver in memory -->
-    <argLine>--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.sql/java.sql=ALL-UNNAMED --add-opens java.base/javax.crypto=ALL-UNNAMED</argLine>
     <!-- the driver the conformance kit installs as a customer would, for the test run only: fetched from Maven Central
          with its SHA-256 pinned, into target/customer-drivers/, never into the package -->
     <test.driver.version>26.2.11</test.driver.version>
