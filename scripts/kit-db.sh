@@ -55,14 +55,15 @@ ready() {
                   "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s" >/dev/null 2>&1 \
                 && { [ -s "$state/opensearch-ca.pem" ] || docker cp "$name:/usr/share/opensearch/config/root-ca.pem" \
                   "$state/opensearch-ca.pem" >/dev/null 2>&1; } ;;
-    # the port opens before the database does. Ready once SYS (the image's fixed password) can make the user kit with
-    # this run's generated password (a fixed password such as "exasol" would also match the driver's class names)
-    exasol) docker exec "$name" sh -c 'java -jar /opt/exasol/db-*/bin/Console/exaplus.jar -c localhost:8563 -u sys \
-              -p exasol -jdbcparam validateservercertificate=0 -q -x -sql "$0"' \
-              "CREATE USER kit IDENTIFIED BY \"$KIT_DB_PASSWORD\"; GRANT DBA TO kit;" >/dev/null 2>&1 \
-            || docker exec "$name" sh -c 'java -jar /opt/exasol/db-*/bin/Console/exaplus.jar -c localhost:8563 -u kit \
-              -p "$0" -jdbcparam validateservercertificate=0 -q -x -sql "SELECT 1;"' "$KIT_DB_PASSWORD" \
-              >/dev/null 2>&1 ;;
+    # the port opens before the database does. Ready once SYS (the image's fixed password) has made the user kit with
+    # this run's generated password and kit can sign in (a fixed password such as "exasol" would also match the
+    # driver's class names). -L and timeout: exaplus would retry its sign-in for ever.
+    exasol) exa() { docker exec "$name" sh -c 'u=$1; p=$2; q=$3; timeout 60 java -jar /opt/exasol/db-*/bin/Console/exaplus.jar \
+              -c localhost:8563 -u "$u" -p "$p" -L -q -x -jdbcparam validateservercertificate=0 -sql "$q"' \
+              exa "$@" >/dev/null 2>&1; }
+            exa kit "$KIT_DB_PASSWORD" "SELECT 1;" && return 0
+            exa sys exasol "CREATE USER kit IDENTIFIED BY \"$KIT_DB_PASSWORD\";" \
+              && exa sys exasol "GRANT DBA TO kit;" && exa kit "$KIT_DB_PASSWORD" "SELECT 1;" ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
