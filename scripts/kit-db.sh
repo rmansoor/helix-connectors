@@ -11,7 +11,7 @@
 # gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
 # mongodb (MongoDB 8.2 with a root user kit, signing in against admin), opensearch (OpenSearch 2.19 over HTTPS with its
 # security plugin's demo certificates, user admin; KIT_DB_CA is its CA), exasol (Exasol 8, amd64 only, privileged,
-# the image's own SYS account) (see the case below). KIT_DB_PORT_BASE moves
+# a user kit made through the image's SYS account) (see the case below). KIT_DB_PORT_BASE moves
 # the host ports.
 set -euo pipefail
 db=${1:?database}; cmd=${2:?start|stop|env}
@@ -55,8 +55,14 @@ ready() {
                   "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s" >/dev/null 2>&1 \
                 && { [ -s "$state/opensearch-ca.pem" ] || docker cp "$name:/usr/share/opensearch/config/root-ca.pem" \
                   "$state/opensearch-ca.pem" >/dev/null 2>&1; } ;;
-    # the port opens before the database does: ready is a TLS handshake that returns the server's certificate
-    exasol) echo | openssl s_client -connect "127.0.0.1:$port" 2>/dev/null | grep -q "BEGIN CERTIFICATE" ;;
+    # the port opens before the database does. Ready once SYS (the image's fixed password) can make the user kit with
+    # this run's generated password (a fixed password such as "exasol" would also match the driver's class names)
+    exasol) docker exec "$name" sh -c 'java -jar /opt/exasol/db-*/bin/Console/exaplus.jar -c localhost:8563 -u sys \
+              -p exasol -jdbcparam validateservercertificate=0 -q -x -sql "$0"' \
+              "CREATE USER kit IDENTIFIED BY \"$KIT_DB_PASSWORD\"; GRANT DBA TO kit;" >/dev/null 2>&1 \
+            || docker exec "$name" sh -c 'java -jar /opt/exasol/db-*/bin/Console/exaplus.jar -c localhost:8563 -u kit \
+              -p "$0" -jdbcparam validateservercertificate=0 -q -x -sql "SELECT 1;"' "$KIT_DB_PASSWORD" \
+              >/dev/null 2>&1 ;;
     spanner) curl -sf "http://127.0.0.1:$rest/v1/projects/kit-project/instances/kit-instance/databases/kit" \
                >/dev/null 2>&1 \
              || { curl -sf -X POST "http://127.0.0.1:$rest/v1/projects/kit-project/instances" \
@@ -145,9 +151,8 @@ CFG
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e discovery.type=single-node \
           -e OPENSEARCH_INITIAL_ADMIN_PASSWORD="$pw" -e "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m" "$image" >/dev/null ;;
       exasol)
-        # Exasol 8 in Docker: amd64 only (emulated on Apple Silicon), privileged. The sign-in is the image's own SYS
-        # account; the container listens on 127.0.0.1 only and is removed afterwards. KIT_DB_NAME is unused.
-        user=sys; pw=exasol
+        # Exasol 8 in Docker: amd64 only (emulated on Apple Silicon), privileged, on 127.0.0.1 only. The image's SYS
+        # account makes the user kit with the generated password once the database is up. KIT_DB_NAME is unused.
         docker run -d --name "$name" --platform linux/amd64 --privileged --stop-timeout 120 \
           -p "127.0.0.1:$port:$inner" "$image" >/dev/null ;;
       spanner)

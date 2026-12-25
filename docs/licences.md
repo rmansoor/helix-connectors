@@ -17,10 +17,11 @@ on Confluence: "Connector drivers: licences and what ships" (HELIX space).
 3. **Customer-installed** for GPL, LGPL and vendor-licensed drivers (MySQL Connector/J, MariaDB Connector/J,
    SingleStore, Oracle, SAP HANA, DB2, Teradata, Exasol, Elasticsearch, Jaybird, jTDS). The connector ships without
    them (`"driver": {"source": "customer"}`), and the administrator installs the driver (CWBA-772). No such jar is ever
-   committed, built into a package or downloaded by the server.
+   committed, built into a package or downloaded by the server. The package may carry the connector's own code (a
+   driver wrapper, Apache-2.0) as `lib/helix-<module>-connector.jar`, and no other jar (Exasol, CWBA-647).
 4. **Ask** (don't ship, until the user decides) when a part is GPL-only (even with the Classpath Exception), or the
    licence isn't OSI-approved, or it is unclear: Presto (JOL), Athena (AWS IP License), Vertica (Vertica Client
-   License), Pinot, H2 and MonetDB.
+   License), Pinot, H2 and MonetDB. Until then, Vertica's connector is customer-installed (CWBA-647).
 
 ## The checks
 

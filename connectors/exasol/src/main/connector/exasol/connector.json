@@ -6,13 +6,14 @@
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "com.exasol.jdbc.EXADriver",
+    "driverClass": "org.pentaho.helix.connectors.exasol.HelixExasolDriver",
     "urlTemplate": "jdbc:exa:{host}:{port}",
     "urlPrefixes": [
       "jdbc:exa:"
     ],
     "kettleType": "EXASOL4",
     "platformDialect": "GENERIC",
+    "handshakeTimeoutProperty": "connecttimeout",
     "validationQuery": "SELECT 1 FROM DUAL"
   },
   "driver": {
