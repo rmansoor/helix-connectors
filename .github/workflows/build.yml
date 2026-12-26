@@ -33,8 +33,9 @@ jobs:
           fi
       - name: Scripts
         run: |
-          bash -n scripts/kit-db.sh scripts/new-connector.sh
-          python3 -m py_compile scripts/assemble.py scripts/check-licences.py scripts/check-release-deps.py scripts/fetch-duckdb-extensions.py
+          bash -n scripts/kit-db.sh scripts/new-connector.sh scripts/iceberg-minio.sh
+          python3 -m py_compile scripts/assemble.py scripts/check-licences.py scripts/check-release-deps.py scripts/fetch-duckdb-extensions.py \
+            scripts/assemble-duckdb-extensions.py
           python3 scripts/check-release-deps.py --self-test
       - name: Connectors
         id: plan
@@ -142,5 +143,69 @@ jobs:
             connectors/${{ matrix.id }}/target/bom.json
             connectors/${{ matrix.id }}/target/THIRD-PARTY.txt
             connectors/${{ matrix.id }}/target/failsafe-reports/
+          retention-days: 14
+          if-no-files-found: warn
+
+  # CWBA-790: the optional DuckDB extension packages (extensions/duckdb), one per platform, each with DuckDB's signed
+  # builds pinned by SHA-256 and the licence text of every part. On this runner (linux_amd64) the duckdb connector reads
+  # an Iceberg table on MinIO, written by PyIceberg (scripts/iceberg-minio.sh), with that platform's package. Packages
+  # are artifacts only: nothing is released here.
+  duckdb-extensions:
+    needs: repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Write Maven settings
+        run: |
+          mkdir -p ~/.m2
+          cat > ~/.m2/settings.xml <<'XML'
+          <settings>
+            <servers>
+              <server>
+                <id>github-packages</id>
+                <username>${env.GITHUB_ACTOR}</username>
+                <password>${env.GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+          </settings>
+          XML
+      - name: MinIO with an Iceberg table
+        run: |
+          scripts/iceberg-minio.sh start
+          scripts/iceberg-minio.sh env | sed 's/^export //' | while IFS= read -r line; do
+            case "$line" in ICEBERG_SECRET=*) echo "::add-mask::${line#*=}";; esac
+            echo "$line" >> "$GITHUB_ENV"
+          done
+      - name: Build, check and package (all platforms)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: mvn -B -ntp -U -pl extensions/duckdb -am verify
+      - name: The Iceberg test ran
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          r = ET.parse('extensions/duckdb/target/surefire-reports/TEST-org.pentaho.helix.connectors.duckdb.IcebergOnMinioTest.xml').getroot()
+          assert r.get('tests') == '1' and r.get('skipped') == '0' and r.get('failures') == '0' and r.get('errors') == '0', r.attrib
+          print('IcebergOnMinioTest ran and passed')
+          PY
+      - name: Stop MinIO
+        if: ${{ always() }}
+        run: scripts/iceberg-minio.sh stop
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: duckdb-extensions
+          path: |
+            extensions/duckdb/target/hpk/
+            extensions/duckdb/target/surefire-reports/
           retention-days: 14
           if-no-files-found: warn

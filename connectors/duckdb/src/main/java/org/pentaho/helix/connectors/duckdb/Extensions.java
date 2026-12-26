@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 /**
  * The vetted DuckDB extensions (CWBA-790): httpfs (S3) and iceberg (with avro, which iceberg needs), DuckDB's own
  * signed builds for this DuckDB version, each pinned by its SHA-256 in {@code extensions.json} (in this jar). They
- * come from the optional package of this platform ({@code connector-duckdb-extensions-<platform>}), never from the
+ * come from the optional package of this platform ({@code connector-duckdb-extensions-<platform>}, "_" written "-"), never from the
  * network; a file whose SHA-256 isn't the pinned one isn't loaded, and DuckDB checks its signature too.
  *
  * <p>Where the package's files are: the system property {@value #DIR_PROPERTY} when set, else
@@ -36,6 +36,11 @@ final class Extensions {
   static final String ALLOWED_PROPERTY = "helix.duckdb.extensions";
   static final Set<String> CHOOSABLE = Set.of( "httpfs", "iceberg" );
   static final String PACKAGE = "connector-duckdb-extensions-";
+
+  /** The package id of {@code platform}: plugin ids allow no "_", so linux_amd64 is connector-duckdb-extensions-linux-amd64. */
+  static String packageOf( String platform ) {
+    return PACKAGE + platform.replace( '_', '-' );
+  }
 
   /** platform -> extension -> SHA-256 */
   static final Map<String, Map<String, String>> PINS = pins();
@@ -128,7 +133,7 @@ final class Extensions {
       Path jar = Path.of( Extensions.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
       // <system>/<connector package>/connectors/duckdb/lib/<jar>
       Path system = jar.getParent().getParent().getParent().getParent().getParent();
-      return system.resolve( PACKAGE + platform ).resolve( "extensions" );
+      return system.resolve( packageOf( platform ) ).resolve( "extensions" );
     } catch ( URISyntaxException | RuntimeException e ) {
       throw new SQLException( "DuckDB: the extensions' folder can't be found; set -D" + DIR_PROPERTY, "58030" );
     }
@@ -142,8 +147,8 @@ final class Extensions {
     }
     Path f = folder.resolve( name + ".duckdb_extension" );
     if ( !Files.isRegularFile( f, LinkOption.NOFOLLOW_LINKS ) ) {
-      throw new SQLException( "DuckDB: the " + name + " extension isn't installed. Install the package " + PACKAGE
-        + platform + " (Administration > Plugins)", "58030" );
+      throw new SQLException( "DuckDB: the " + name + " extension isn't installed. Install the package "
+        + packageOf( platform ) + " (Administration > Plugins)", "58030" );
     }
     String sha;
     try ( InputStream in = Files.newInputStream( f, LinkOption.NOFOLLOW_LINKS ) ) {
@@ -157,7 +162,7 @@ final class Extensions {
       throw new SQLException( "DuckDB: the " + name + " extension can't be read", "58030", e );
     }
     if ( !sha.equals( pin ) ) {
-      throw new SQLException( "DuckDB: the " + name + " extension in " + PACKAGE + platform + " isn't the vetted build "
+      throw new SQLException( "DuckDB: the " + name + " extension in " + packageOf( platform ) + " isn't the vetted build "
         + "(its SHA-256 differs); it isn't loaded", "42501" );
     }
     return f;

@@ -60,8 +60,9 @@ public final class HelixDuckDBDriver implements Driver {
     this.config = config;
   }
 
-  private static String fromSystem( String name ) {
-    return ROOT_PROPERTY.equals( name ) ? System.getProperty( name ) : System.getenv( name );
+  /** A dotted name ({@code helix.duckdb.*}) is a system property (-D), any other an environment variable. */
+  static String fromSystem( String name ) {
+    return name.contains( "." ) ? System.getProperty( name ) : System.getenv( name );
   }
 
   @Override

@@ -38,5 +38,6 @@
     <module>connectors/pinot</module>
     <module>connectors/rest</module>
     <module>connectors/files</module>
+    <module>extensions/duckdb</module>
   </modules>
 </project>
