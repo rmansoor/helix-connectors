@@ -25,7 +25,12 @@ final class MaxRows {
   }
 
   static Connection wrap( Connection c ) {
-    return proxy( Connection.class, c, new ConnectionHandler( c ) );
+    return wrap( c, false );
+  }
+
+  /** {@code noAttach}: every ATTACH is refused (a connection with the iceberg extension, CWBA-790). */
+  static Connection wrap( Connection c, boolean noAttach ) {
+    return proxy( Connection.class, c, new ConnectionHandler( c, noAttach ) );
   }
 
   private static <T> T proxy( Class<T> type, Object target, InvocationHandler h ) {
@@ -54,9 +59,11 @@ final class MaxRows {
 
   private static final class ConnectionHandler implements InvocationHandler {
     private final Connection target;
+    private final boolean noAttach;
 
-    ConnectionHandler( Connection target ) {
+    ConnectionHandler( Connection target, boolean noAttach ) {
       this.target = target;
+      this.noAttach = noAttach;
     }
 
     @Override
@@ -74,27 +81,27 @@ final class MaxRows {
         default -> {
         }
       }
-      guard( m, args );
+      guard( m, args, noAttach );
       Object r = call( target, m, args );
       if ( r instanceof CallableStatement s ) {
-        return proxy( CallableStatement.class, s, new StatementHandler( s, (Connection) self ) );
+        return proxy( CallableStatement.class, s, new StatementHandler( s, (Connection) self, noAttach ) );
       }
       if ( r instanceof PreparedStatement s ) {
-        return proxy( PreparedStatement.class, s, new StatementHandler( s, (Connection) self ) );
+        return proxy( PreparedStatement.class, s, new StatementHandler( s, (Connection) self, noAttach ) );
       }
       if ( r instanceof Statement s ) {
-        return proxy( Statement.class, s, new StatementHandler( s, (Connection) self ) );
+        return proxy( Statement.class, s, new StatementHandler( s, (Connection) self, noAttach ) );
       }
       return r;
     }
   }
 
   /** CWBA-790: SQL that makes, changes or drops a secret is refused before DuckDB sees it ({@link SecretGuard}). */
-  static void guard( Method m, Object[] args ) throws SQLException {
+  static void guard( Method m, Object[] args, boolean noAttach ) throws SQLException {
     if ( args != null && args.length > 0 && args[ 0 ] instanceof String sql ) {
       switch ( m.getName() ) {
         case "prepareStatement", "prepareCall", "nativeSQL", "execute", "executeQuery", "executeUpdate",
-          "executeLargeUpdate", "addBatch" -> SecretGuard.check( sql );
+          "executeLargeUpdate", "addBatch" -> SecretGuard.check( sql, noAttach );
         default -> {
         }
       }
@@ -104,11 +111,13 @@ final class MaxRows {
   private static final class StatementHandler implements InvocationHandler {
     private final Statement target;
     private final Connection connection;
+    private final boolean noAttach;
     private int max;
 
-    StatementHandler( Statement target, Connection connection ) {
+    StatementHandler( Statement target, Connection connection, boolean noAttach ) {
       this.target = target;
       this.connection = connection;
+      this.noAttach = noAttach;
     }
 
     @Override
@@ -151,7 +160,7 @@ final class MaxRows {
         default -> {
         }
       }
-      guard( m, args );
+      guard( m, args, noAttach );
       Object r = call( target, m, args );
       if ( r instanceof ResultSet rs ) {
         return proxy( ResultSet.class, rs, new ResultSetHandler( rs, max, (Statement) self ) );

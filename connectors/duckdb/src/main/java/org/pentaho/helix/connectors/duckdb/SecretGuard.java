@@ -25,10 +25,23 @@ final class SecretGuard {
   }
 
   static void check( String sql ) throws SQLException {
+    check( sql, false );
+  }
+
+  /**
+   * As {@link #check(String)}; with {@code noAttach} (a connection with the iceberg extension), every ATTACH is refused
+   * too. iceberg's catalogs (REST, Glue, S3 Tables) are attached with ATTACH and reach AWS through iceberg's own AWS
+   * SDK, outside DuckDB's allowed places; Iceberg tables are read with iceberg_scan on the connection's S3 prefixes.
+   */
+  static void check( String sql, boolean noAttach ) throws SQLException {
     if ( sql == null ) {
       return;
     }
     List<String> words = words( sql );
+    if ( noAttach && words.contains( "ATTACH" ) ) {
+      throw new SQLException( "DuckDB: with the iceberg extension, ATTACH is refused (catalogs would reach outside the "
+        + "connection's S3 prefixes); read Iceberg tables with iceberg_scan('s3://…')", "42501" );
+    }
     for ( int i = 0; i < words.size(); i++ ) {
       if ( !VERBS.contains( words.get( i ) ) ) {
         continue;

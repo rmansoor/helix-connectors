@@ -136,7 +136,7 @@ public final class HelixDuckDBDriver implements Driver {
       }
       throw e;
     }
-    return MaxRows.wrap( c );
+    return MaxRows.wrap( c, extensions.contains( "iceberg" ) );
   }
 
   /** The DuckDB settings for a connection: the allowed ones from {@code info}, then the fixed ones. */
