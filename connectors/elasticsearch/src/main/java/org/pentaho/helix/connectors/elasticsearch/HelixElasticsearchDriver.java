@@ -36,11 +36,12 @@ import java.util.regex.Pattern;
  * loader, which holds this wrapper and the customer's jar; this package carries no Elastic code.
  *
  * <p>The URL is {@code jdbc:es://host:port[/path]}: the wrapper adds {@code https://} (or {@code http://} with TLS off)
- * and passes only the settings it knows. Sign-in is a user and password (HTTP basic) or none; API keys are refused
- * for now. Certificates are always checked; a private CA is given as PEM text ({@code caCertificate}), put in an
+ * and passes only the settings it knows. Sign-in is a user and password (HTTP basic), an API key (the driver's
+ * {@code apiKey}, from driver 9.4), or none; never a user and a key together. Certificates are always checked; a
+ * private CA is given as PEM text ({@code caCertificate}), put in an
  * owner-only temporary trust store while the driver connects, and deleted. Refused: key store and trust store files,
  * the driver's debug log (a file path), proxies, and turning off its check of setting names. Plain HTTP sends no
- * password except to a loopback address.
+ * password or API key except to a loopback address.
  *
  * <p>The driver must be the cluster's version or older (Elastic's rule); a refusal that names a version says so.
  *
@@ -50,6 +51,8 @@ public final class HelixElasticsearchDriver implements Driver {
 
   public static final String PREFIX = "jdbc:es://";
   static final String ES_DRIVER = "org.elasticsearch.xpack.sql.jdbc.EsDriver";
+  /** The first driver release with the {@code apiKey} setting (elastic/elasticsearch, ConnectionConfiguration, 9.4). */
+  static final int[] API_KEY_SINCE = { 9, 4 };
 
   /** Settings passed on to Elastic's driver, by their lower-case name (the driver's names are case-sensitive). */
   static final Map<String, String> PASSED = Map.of( "user", "user", "password", "password", "timezone", "timezone",
@@ -57,9 +60,9 @@ public final class HelixElasticsearchDriver implements Driver {
     "network.timeout", "catalog", "catalog", "field.multi.value.leniency", "field.multi.value.leniency",
     "index.include.frozen", "index.include.frozen" );
   /** Connector settings this wrapper reads and doesn't pass on as they are. */
-  static final Set<String> OURS = Set.of( "tls", "cacertificate", "path", "timeout", "host", "port" );
+  static final Set<String> OURS = Set.of( "tls", "cacertificate", "path", "timeout", "host", "port", "apikey" );
   /** Driver settings refused when set at all, lower case. */
-  static final Set<String> REFUSED = Set.of( "apikey", "ssl", "ssl.keystore.location", "ssl.keystore.pass",
+  static final Set<String> REFUSED = Set.of( "ssl", "ssl.keystore.location", "ssl.keystore.pass",
     "ssl.keystore.type", "ssl.truststore.location", "ssl.truststore.pass", "ssl.truststore.type", "ssl.protocol",
     "proxy.http", "proxy.socks", "debug", "debug.output", "debug.flushalways", "validate.properties",
     "connect.timeout" );
@@ -109,6 +112,11 @@ public final class HelixElasticsearchDriver implements Driver {
     }
     Prepared p = prepare( url, info );
     try {
+      if ( p.props().getProperty( "apiKey" ) != null && !apiKeys( es.getMajorVersion(), es.getMinorVersion() ) ) {
+        throw new SQLException( "Elasticsearch: API-key sign-in needs Elastic's JDBC driver " + API_KEY_SINCE[ 0 ] + "."
+          + API_KEY_SINCE[ 1 ] + " or later (installed: " + es.getMajorVersion() + "." + es.getMinorVersion()
+          + "); the driver must still be the cluster's version or older", "28000" );
+      }
       if ( probe ) {
         reachable( p.host(), p.port(), p.seconds(), p.tls() );
       }
@@ -127,6 +135,11 @@ public final class HelixElasticsearchDriver implements Driver {
         }
       }
     }
+  }
+
+  /** The installed driver has the {@code apiKey} setting. */
+  static boolean apiKeys( int major, int minor ) {
+    return major > API_KEY_SINCE[ 0 ] || major == API_KEY_SINCE[ 0 ] && minor >= API_KEY_SINCE[ 1 ];
   }
 
   /** A refusal that names a version gets Elastic's rule added: the driver must be the cluster's version or older. */
@@ -158,10 +171,6 @@ public final class HelixElasticsearchDriver implements Driver {
     if ( info != null ) {
       for ( String k : info.stringPropertyNames() ) {
         String key = k.toLowerCase( Locale.ROOT );
-        if ( key.equals( "apikey" ) ) {
-          throw new SQLException( "Elasticsearch: API keys aren't supported yet; sign in with a user and password",
-            "28000" );
-        }
         if ( REFUSED.contains( key ) ) {
           throw new SQLException( "Elasticsearch: the setting " + k + " can't be used from Helix", "42000" );
         }
@@ -174,9 +183,14 @@ public final class HelixElasticsearchDriver implements Driver {
     boolean tls = !"false".equalsIgnoreCase( in.getOrDefault( "tls", "true" ).trim() );
     String user = in.getOrDefault( "user", "" ).trim();
     String password = in.getOrDefault( "password", "" );
-    if ( !tls && !password.isEmpty() && !LOOPBACK.contains( host ) ) {
-      throw new SQLException( "Elasticsearch: with TLS off the password would travel in plain text; turn TLS on",
+    String apiKey = in.getOrDefault( "apiKey", "" ).trim();
+    if ( !apiKey.isEmpty() && ( !user.isEmpty() || !password.isEmpty() ) ) {
+      throw new SQLException( "Elasticsearch: sign in with a user and password or with an API key, not both",
         "28000" );
+    }
+    if ( !tls && ( !password.isEmpty() || !apiKey.isEmpty() ) && !LOOPBACK.contains( host ) ) {
+      throw new SQLException( "Elasticsearch: with TLS off the " + ( apiKey.isEmpty() ? "password" : "API key" )
+        + " would travel in plain text; turn TLS on", "28000" );
     }
     if ( !password.isEmpty() && user.isEmpty() ) {
       throw new SQLException( "Elasticsearch: a password needs a user", "28000" );
@@ -199,6 +213,9 @@ public final class HelixElasticsearchDriver implements Driver {
         out.setProperty( name, name.equals( "user" ) ? v.trim() : v );
       }
     } );
+    if ( !apiKey.isEmpty() ) {
+      out.setProperty( "apiKey", apiKey ); // a property only: never in the URL
+    }
     // Elasticsearch keeps dates in UTC; the JVM's own zone would shift them
     out.putIfAbsent( "timezone", "UTC" );
     out.setProperty( "ssl", String.valueOf( tls ) );

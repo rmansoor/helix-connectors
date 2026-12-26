@@ -27,13 +27,17 @@ Maven Central), then Administration > Plugins > Connector drivers > Upload drive
 |---|---|
 | Host, port | The cluster's REST endpoint, usually port 9200. The URL is `jdbc:es://host:port`. |
 | User, password (secret) | An Elasticsearch user (HTTP basic sign-in). Leave both empty for a cluster without security. |
+| API key (`apiKey`, secret) | Instead of a user and password: the encoded value the Create API key API returns. Needs driver 9.4 or later. |
 | TLS | On by default. Off only for a cluster without TLS on HTTP; a password is then refused unless the host is 127.0.0.1 or localhost. |
 | CA certificate (`caCertificate`) | PEM text of the CA that signed the cluster's certificate (for a new cluster, `config/certs/http_ca.crt`), when the server's Java trust store doesn't have it. |
 | Path | Only behind a proxy that serves Elasticsearch under a path, for example `/search`. |
 | Connect timeout (`timeout`) | 15 seconds, 1 to 600. |
 
-**API keys aren't supported yet.** The current driver has an `apiKey` setting; the wrapper refuses it until a
-follow-up story adds it as a secret setting (CWBA-1071).
+**API keys (CWBA-1071).** The sign-in "API key" takes the key's encoded form, stored as a secret like the password. It
+goes to the driver only as its `apiKey` setting, never in the URL, and no error message repeats it. Elastic's driver
+has that setting from 9.4 (`ConnectionConfiguration` in elastic/elasticsearch); with an older one the connection is
+refused: "API-key sign-in needs Elastic's JDBC driver 9.4 or later". A key together with a user or password is
+refused. Like a password, a key isn't sent over plain http, except to a loopback address.
 
 The user needs read access to the indexes and their mappings. A role like this one should be enough (not yet checked
 against a cluster; `scripts/es-conformance.sh` signs in as `elastic`):
@@ -49,10 +53,9 @@ SQL uses LIMIT, so reports use the MySQL dialect.
 
 - Builds the URL itself: `https://` (or `http://` with TLS off), host, port and an optional path. A URL with a scheme,
   user info or `?settings` is refused.
-- Passes on only user, password, `timezone`, `page.size`, `page.timeout`, `query.timeout`, `network.timeout`,
+- Passes on only user, password or `apiKey`, `timezone`, `page.size`, `page.timeout`, `query.timeout`, `network.timeout`,
   `catalog`, `field.multi.value.leniency` and `index.include.frozen`. Any other setting is refused.
 - Refuses:
-  - `apiKey` (not supported yet);
   - key store and trust store files and their passwords (`ssl.keystore.*`, `ssl.truststore.*`), which are files on the
     server, and `ssl` and `ssl.protocol` (set from TLS);
   - `debug`, `debug.output` and `debug.flushAlways`: the driver's debug log, which can be a file path and holds
@@ -71,7 +74,8 @@ SQL uses LIMIT, so reports use the MySQL dialect.
 ## Tests
 
 - **CI (no Elastic software):** `HelixElasticsearchDriverTest` and `AdaptedTest` run the wrapper against a fake
-  driver: the URL, the settings passed and refused, API keys, the trust store, the version message, the time limits,
+  driver: the URL, the settings passed and refused, API-key sign-in (driver 9.4 or later, never with a user, never
+  in an error), the trust store, the version message, the time limits,
   read-only, and the descriptor. The build fetches no driver.
 - **By hand: `scripts/es-conformance.sh`** starts Elasticsearch (default 9.6.0) in Docker on 127.0.0.1 with the free
   30-day trial licence, then runs `ElasticsearchConformanceIT`, the read-only conformance kit. The build fetches the

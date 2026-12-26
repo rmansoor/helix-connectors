@@ -31,6 +31,8 @@ class HelixElasticsearchDriverTest {
   private final List<Object[]> calls = new ArrayList<>();
   private final List<Boolean> storeExisted = new ArrayList<>();
   private SQLException failWith;
+  private int major = 9;
+  private int minor = 6;
 
   private HelixElasticsearchDriver driver() {
     Driver fake = (Driver) Proxy.newProxyInstance( getClass().getClassLoader(), new Class<?>[] { Driver.class },
@@ -44,7 +46,7 @@ class HelixElasticsearchDriverTest {
           }
           return null;
         }
-        return m.getName().equals( "getMajorVersion" ) ? 9 : 6;
+        return m.getName().equals( "getMajorVersion" ) ? major : minor;
       } );
     return new HelixElasticsearchDriver( fake, false );
   }
@@ -104,13 +106,77 @@ class HelixElasticsearchDriverTest {
   }
 
   @Test
-  void apiKeysAreNotSupportedYet() {
-    for ( String k : List.of( "apiKey", "apikey", "APIKEY" ) ) {
-      SQLException e = assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200",
-        props( k, "abc" ) ), k );
-      assertTrue( e.getMessage().contains( "API keys aren't supported" ), e.getMessage() );
+  void anApiKeyIsPassedAsTheDriversSettingOnly() throws Exception {
+    driver().connect( "jdbc:es://h:9200", props( "apiKey", " c2VjcmV0OmtleQ== " ) );
+    assertEquals( "jdbc:es://https://h:9200", calls.get( 0 )[ 0 ] );
+    Properties p = (Properties) calls.get( 0 )[ 1 ];
+    assertEquals( "c2VjcmV0OmtleQ==", p.getProperty( "apiKey" ) );
+    assertNull( p.getProperty( "user" ) );
+    assertNull( p.getProperty( "password" ) );
+    assertFalse( ( (String) calls.get( 0 )[ 0 ] ).contains( "c2VjcmV0" ) );
+  }
+
+  @Test
+  void anApiKeyIsGivenInAnyCase() throws Exception {
+    driver().connect( "jdbc:es://h:9200", props( "APIKEY", "k" ) );
+    assertEquals( "k", ( (Properties) calls.get( 0 )[ 1 ] ).getProperty( "apiKey" ) );
+  }
+
+  @Test
+  void anApiKeyAndAUserOrPasswordAreRefused() {
+    for ( Properties p : List.of( props( "apiKey", "k", "user", "u" ), props( "apiKey", "k", "password", "pw" ),
+      props( "apiKey", "k", "user", "u", "password", "pw" ) ) ) {
+      SQLException e = assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200", p ) );
+      assertTrue( e.getMessage().contains( "not both" ), e.getMessage() );
     }
     assertTrue( calls.isEmpty() );
+  }
+
+  @Test
+  void anApiKeyIsNeverInAnError() {
+    String key = "c2VjcmV0OmtleQ-unique";
+    for ( Properties p : List.of( props( "apiKey", key, "user", "u" ), props( "apiKey", key, "tls", "false" ),
+      props( "apiKey", key, "fancy", "1" ) ) ) {
+      SQLException e = assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200", p ) );
+      assertFalse( e.getMessage().contains( key ), e.getMessage() );
+    }
+    major = 9;
+    minor = 2;
+    SQLException e = assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200",
+      props( "apiKey", key ) ) );
+    assertFalse( e.getMessage().contains( key ), e.getMessage() );
+  }
+
+  @Test
+  void anApiKeyNeedsDriver94() throws Exception {
+    major = 9;
+    minor = 3;
+    SQLException e = assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200",
+      props( "apiKey", "k" ) ) );
+    assertTrue( e.getMessage().contains( "needs Elastic's JDBC driver 9.4 or later (installed: 9.3)" ), e.getMessage() );
+    major = 8;
+    minor = 19;
+    assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200", props( "apiKey", "k" ) ) );
+    assertTrue( calls.isEmpty() );
+    // a user and password work with any accepted driver
+    driver().connect( "jdbc:es://h:9200", props( "user", "u", "password", "pw" ) );
+    assertEquals( 1, calls.size() );
+    major = 9;
+    minor = 4;
+    driver().connect( "jdbc:es://h:9200", props( "apiKey", "k" ) );
+    major = 10;
+    minor = 0;
+    driver().connect( "jdbc:es://h:9200", props( "apiKey", "k" ) );
+    assertEquals( 3, calls.size() );
+  }
+
+  @Test
+  void plainHttpSendsNoApiKeyExceptToLoopback() throws Exception {
+    SQLException e = assertThrows( SQLException.class, () -> driver().connect( "jdbc:es://h:9200",
+      props( "tls", "false", "apiKey", "k" ) ) );
+    assertTrue( e.getMessage().contains( "API key would travel in plain text" ), e.getMessage() );
+    driver().connect( "jdbc:es://localhost:9200", props( "tls", "false", "apiKey", "k" ) );
+    assertEquals( 1, calls.size() );
   }
 
   @Test
@@ -268,6 +334,23 @@ class HelixElasticsearchDriverTest {
     assertEquals( HelixElasticsearchDriver.ES_DRIVER, d.at( "/driver/className" ).asText() );
     assertEquals( "MYSQL", d.at( "/jdbc/platformDialect" ).asText() );
     assertTrue( d.at( "/description" ).asText().contains( "the cluster's version or older" ) );
+    boolean secretKey = false;
+    for ( JsonNode p : d.at( "/properties" ) ) {
+      if ( p.path( "name" ).asText().equals( "apiKey" ) ) {
+        secretKey = p.path( "secret" ).asBoolean();
+      }
+    }
+    assertTrue( secretKey, "apiKey is a secret setting, stored like the password" );
+    boolean keySignIn = false;
+    for ( JsonNode a : d.at( "/auth" ) ) {
+      if ( a.path( "properties" ).toString().equals( "[\"apiKey\"]" ) ) {
+        keySignIn = true;
+      }
+      if ( a.path( "id" ).asText().equals( "password" ) ) {
+        assertFalse( a.path( "properties" ).toString().contains( "apiKey" ) );
+      }
+    }
+    assertTrue( keySignIn, "an API-key sign-in with only the key" );
     for ( JsonNode c : d.at( "/capabilities" ) ) {
       assertFalse( List.of( "write", "replace", "upsert", "transactions" ).contains( c.asText() ), c.asText() );
     }
