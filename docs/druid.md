@@ -8,7 +8,7 @@ MIT, each with its licence and NOTICE.
 
 Apache Pinot was planned with Druid in CWBA-651. No Pinot JDBC driver passes the rule for customer-installed drivers:
 the shaded jar bundles log4j, slf4j and `javax.*` classes, which the platform provides. A native Pinot connector over
-Pinot's HTTP API is CWBA-1014. `scripts/kit-db.sh pinot` already starts its test database.
+Pinot's HTTP API is CWBA-1014 ([pinot.md](pinot.md)).
 
 ## Settings and what the connector adapts
 

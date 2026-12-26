@@ -2,8 +2,10 @@
 
 A native connector: it implements Helix's connector SPI on the MongoDB Java driver
 (`org.mongodb:mongodb-driver-sync` 5.17.0, Apache-2.0). A connection lists databases, a database's collections and
-views are its tables, and nested fields are columns. It works for datasets, previews and write-through. It isn't a
-Kettle database type: pipelines use PDI's own MongoDB steps.
+views are its tables, and nested fields are columns. It works for datasets, previews and write-through, and in
+pipelines through the **Connector input** and **Connector output** steps (helix-connectors-kettle, CWBA-624; see
+pentaho-platform `docs/connector-connections-in-pipelines.md`). As a native connector it isn't a Kettle database type,
+so it doesn't appear in Table input or Table output.
 
 ## A connection
 
