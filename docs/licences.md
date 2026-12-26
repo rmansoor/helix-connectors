@@ -55,10 +55,20 @@ under this repository's Apache-2.0 licence and listed in the SBOM.
 A part that is a jar of its own in `lib/` (not shaded) also needs `licence.extra` in the module's pom, for example
 `<licence.extra>|CDDL-1.1</licence.extra>`, so the Maven gate lets it through.
 
-## The curl licence is permissive (CWBA-790, reviewer 2026-12-26)
+## Permissive by name: zlib, BSL-1.0, curl, 0BSD, bzip2-1.0.6
 
-The "curl" licence (MIT-style, OSI-approved) counts as permissive, like zlib and BSL-1.0. It's in DuckDB's httpfs
-extension (curl 8.21.0), which ships in the optional DuckDB extension packages with its text.
+Besides rule 1's licences, these count as permissive (user 2026-12-22; reviewer 2026-12-26 for the last three). Their texts ship with the part.
 
-The parts of those packages and their licences are listed in `extensions/duckdb/licenses/README.md`. Two are
-waiting for a call: liblzma (0BSD) and bzip2 (bzip2-1.0.6), both permissive but not on the list by name.
+| Licence | First part | Decided |
+|---|---|---|
+| Zlib | DuckDB's pdqsort and concurrentqueue | 2026-12-22 |
+| BSL-1.0 | DuckDB's ska_sort | 2026-12-22 |
+| curl (MIT-style, OSI-approved) | curl 8.21.0 in DuckDB's httpfs and iceberg extensions | 2026-12-26 (CWBA-790) |
+| 0BSD | liblzma (xz) in DuckDB's iceberg and avro extensions | 2026-12-26 (CWBA-790) |
+| bzip2-1.0.6 (BSD-style) | bzip2 in DuckDB's avro extension | 2026-12-26 (CWBA-790) |
+
+The parts of the optional DuckDB extension packages and their licences are listed in
+`extensions/duckdb/licenses/README.md`.
+
+These aren't in the Maven gate's `licence.allowed`: no bundled jar has needed them yet. A jar under one of them would
+add it there, citing this table.
