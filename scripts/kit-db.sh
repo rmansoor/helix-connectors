@@ -176,10 +176,11 @@ CFG
           --entrypoint sh "$image" -c 'mkdir -p /tmp/druid-log && cd /opt/druid && (bin/run-zk conf > /tmp/druid-log/zk.out 2>&1 &) && sleep 8 && for s in coordinator-overlord broker router historical middleManager; do (bin/run-druid "$s" conf/druid/single-server/nano-quickstart > "/tmp/druid-log/$s.out" 2>&1 &); done; exec sleep infinity' \
           >/dev/null ;;
       pinot)
-        # Pinot 1.6.1's quickstart cluster, empty (controller, broker and server in one container). No sign-in and plain
-        # HTTP, on 127.0.0.1 only. The JDBC driver finds the broker through the controller, which gives the container's
-        # own address: reachable from the host on Linux (CI), not from Docker Desktop on a Mac. KIT_DB_BROKER_PORT is
-        # the broker's REST port, for the fixture.
+        # Pinot 1.6.1's quickstart cluster, empty (controller, broker and server in one container), for the native Pinot
+        # connector (CWBA-1014). No sign-in and plain HTTP, on 127.0.0.1 only. KIT_DB_PORT is the controller and
+        # KIT_DB_BROKER_PORT the broker. The controller lists brokers by the container's own address: reachable from
+        # the host on Linux (CI), not from Docker Desktop on a Mac. Fixture loads must use HTTP/1.1: Pinot's REST
+        # server times out on Java's HTTP/2 upgrade (h2c).
         user=""
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -p "127.0.0.1:$broker:8000" \
           -e JAVA_OPTS="-Xms512m -Xmx2g" "$image" QuickStart -type EMPTY >/dev/null ;;

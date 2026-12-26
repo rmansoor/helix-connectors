@@ -34,6 +34,5 @@
     <module>connectors/vertica</module>
     <module>connectors/exasol</module>
     <module>connectors/druid</module>
-    <module>connectors/pinot</module>
   </modules>
 </project>
