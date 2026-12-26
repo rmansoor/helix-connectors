@@ -14,6 +14,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `scripts/` | `new-connector.sh`, `kit-db.sh` (test databases in Docker), `assemble.py` and `check-licences.py` (run by the build) |
 | `docs/licences.md` | Which drivers may ship and how the build enforces it |
 | `docs/duckdb.md` | DuckDB: the DuckDB folder, what a connection may reach, memory and threads |
+| `docs/sqlite.md` | SQLite: the SQLite folder, what a connection may reach, types and dates |
 | `docs/redshift.md` | Amazon Redshift: settings, what isn't in this version (IAM sign-in), and why the kit needs a real Redshift |
 | `docs/snowflake.md` | Snowflake: settings, what the wrapper turns off, the shaded driver's licences |
 | `docs/trino.md` | Trino: settings, what the wrapper refuses and adapts (autocommit, sign-in check), the shaded driver's licences |

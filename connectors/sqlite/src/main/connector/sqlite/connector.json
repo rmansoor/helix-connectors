@@ -1,0 +1,75 @@
+{
+  "descriptorVersion": 1,
+  "id": "sqlite",
+  "name": "SQLite",
+  "description": "SQLite database files, inside a folder the administrator sets. SQLite's JDBC driver (sqlite-jdbc, Apache-2.0; SQLite is public domain) runs inside Helix.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.sqlite.HelixSqliteDriver",
+    "urlTemplate": "jdbc:sqlite:",
+    "urlPrefixes": [
+      "jdbc:sqlite:"
+    ],
+    "kettleType": "SQLITE",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "bundled",
+    "nativeCode": true
+  },
+  "properties": [
+    {
+      "name": "file",
+      "label": "Database file",
+      "type": "string",
+      "required": true,
+      "group": "basic",
+      "help": "A path inside the SQLite folder that the administrator set (HELIX_SQLITE_ROOT), for example sales/sales.db. The file is made when it isn't there."
+    },
+    {
+      "name": "access_mode",
+      "label": "Access",
+      "type": "enum",
+      "values": [
+        "automatic",
+        "read_only"
+      ],
+      "default": "automatic",
+      "group": "basic",
+      "help": "read_only opens an existing file and never writes it."
+    },
+    {
+      "name": "busy_timeout",
+      "label": "Wait for a locked file (milliseconds)",
+      "type": "int",
+      "default": 5000,
+      "group": "advanced",
+      "help": "How long a statement waits while another program writes the file."
+    }
+  ],
+  "auth": [
+    {
+      "id": "none",
+      "label": "No sign-in (a file inside Helix)"
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
