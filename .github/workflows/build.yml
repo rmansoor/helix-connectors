@@ -33,7 +33,7 @@ jobs:
           fi
       - name: Scripts
         run: |
-          bash -n scripts/kit-db.sh scripts/new-connector.sh scripts/iceberg-minio.sh
+          bash -n scripts/kit-db.sh scripts/new-connector.sh scripts/iceberg-minio.sh scripts/es-conformance.sh
           python3 -m py_compile scripts/assemble.py scripts/check-licences.py scripts/check-release-deps.py scripts/fetch-duckdb-extensions.py \
             scripts/assemble-duckdb-extensions.py
           python3 scripts/check-release-deps.py --self-test

@@ -6,7 +6,7 @@ indexes as tables through the cluster's SQL plugin (`/_plugins/_sql`), which Ope
 connector is read-only: OpenSearch's SQL has no INSERT or UPDATE.
 
 Elasticsearch isn't covered: Elastic's own JDBC driver is under the Elastic License (not open source) and needs a
-paid Elasticsearch licence, so it would be a customer-installed driver (CWBA-772) and is a separate story.
+paid Elasticsearch licence, so it is a customer-installed driver (CWBA-772): see `docs/elasticsearch.md` (CWBA-792).
 
 ## A connection
 

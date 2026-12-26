@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-elasticsearch",
+  "name": "Elasticsearch connector",
+  "description": "Elasticsearch indexes as read-only tables, through Elasticsearch SQL. Its JDBC driver is under the Elastic License 2.0, so you download the driver from Elastic and install it (Plugins > Connector drivers, or helix-plugins driver add).",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": { "helix": ">=1.0.0-0 <2.0.0" },
+  "provides": { "connectors": ["elasticsearch"] }
+}
