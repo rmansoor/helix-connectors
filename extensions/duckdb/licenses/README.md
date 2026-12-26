@@ -17,11 +17,11 @@ found in the files themselves. Each part's text is
 | openssl 3.6.0 | httpfs, iceberg | httpfs | Apache-2.0 | |
 | curl 8.21.0 | httpfs, iceberg | httpfs | curl | permissive (reviewer 2026-12-26, docs/licences.md) |
 | jansson | iceberg, avro | | MIT | |
-| liblzma (xz) | iceberg, avro | | 0BSD | **to confirm:** 0BSD is permissive and OSI-approved, but not on the list by name |
+| liblzma (xz) | iceberg, avro | | 0BSD | permissive (reviewer 2026-12-26, docs/licences.md) |
 | snappy | iceberg, avro | avro | BSD-3-Clause | |
 | zlib 1.3.1 | iceberg, avro | avro | Zlib | permissive, like curl |
 | zstd | avro | | BSD-3-Clause | dual BSD-3-Clause or GPL-2.0: Helix takes BSD-3-Clause |
-| bzip2 | avro | avro | bzip2-1.0.6 | **to confirm:** BSD-style (altered versions must be marked), not on the list by name |
+| bzip2 | avro | avro | bzip2-1.0.6 | permissive, BSD-style (reviewer 2026-12-26, docs/licences.md) |
 | roaring (CRoaring) | iceberg | httpfs, iceberg | Apache-2.0 | dual Apache-2.0 or MIT |
 | aws-sdk-cpp | iceberg | | Apache-2.0 | NOTICE kept |
 | aws-crt-cpp | iceberg (with aws-sdk-cpp) | | Apache-2.0 | NOTICE kept |
