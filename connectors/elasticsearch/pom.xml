@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-792: Elasticsearch. Elastic's JDBC driver (org.elasticsearch.plugin:x-pack-sql-jdbc) is under the Elastic
+       License 2.0, so the customer installs it (CWBA-772): this package has no driver, and no driver jar is ever
+       committed or packaged. CI uses no Elastic software: the unit tests use a fake driver. The conformance kit runs
+       only by hand, with scripts/es-conformance.sh (profile es-conformance). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-elasticsearch</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: Elasticsearch</name>
+
+  <properties>
+    <connector.id>elasticsearch</connector.id>
+  </properties>
+
+  <profiles>
+    <profile>
+      <!-- scripts/es-conformance.sh only: the driver the kit installs as a customer would, for that run only, fetched
+           from Maven Central with its SHA-256 pinned (Maven Central's published checksum), into
+           target/customer-drivers/, never into the package -->
+      <id>es-conformance</id>
+      <activation>
+        <property>
+          <name>es.conformance</name>
+        </property>
+      </activation>
+      <properties>
+        <test.driver.version>9.6.0</test.driver.version>
+        <test.driver.sha256>4a777262d0f01758902c2bd35a884f4fd32f0cca0ece32aa15fa10b1ef569a50</test.driver.sha256>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>com.googlecode.maven-download-plugin</groupId>
+            <artifactId>download-maven-plugin</artifactId>
+            <version>1.9.0</version>
+            <executions>
+              <execution>
+                <id>customer-driver-for-tests</id>
+                <phase>pre-integration-test</phase>
+                <goals>
+                  <goal>wget</goal>
+                </goals>
+                <configuration>
+                  <uri>https://repo1.maven.org/maven2/org/elasticsearch/plugin/x-pack-sql-jdbc/${test.driver.version}/x-pack-sql-jdbc-${test.driver.version}.jar</uri>
+                  <outputDirectory>${project.build.directory}/customer-drivers</outputDirectory>
+                  <sha256>${test.driver.sha256}</sha256>
+                  <skipCache>true</skipCache>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

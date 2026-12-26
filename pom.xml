@@ -38,6 +38,7 @@
     <module>connectors/pinot</module>
     <module>connectors/rest</module>
     <module>connectors/files</module>
+    <module>connectors/elasticsearch</module>
     <module>extensions/duckdb</module>
   </modules>
 </project>

@@ -1,0 +1,46 @@
+{
+  "descriptorVersion": 1,
+  "id": "elasticsearch",
+  "name": "Elasticsearch",
+  "description": "Elasticsearch 8.17 and later indexes as read-only tables, through Elasticsearch SQL. Uses Elastic's JDBC driver, which you install: it must be the cluster's version or older.",
+  "category": "search",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "org.pentaho.helix.connectors.elasticsearch.HelixElasticsearchDriver",
+    "urlTemplate": "jdbc:es://{host}:{port}",
+    "urlPrefixes": ["jdbc:es:"],
+    "kettleType": "GENERIC",
+    "platformDialect": "MYSQL",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": ["x-pack-sql-jdbc-*.jar"],
+    "accepted": { "versions": ">=8.17.0 <10.0.0" },
+    "name": "Elasticsearch SQL JDBC driver",
+    "className": "org.elasticsearch.xpack.sql.jdbc.EsDriver",
+    "licence": "Elastic License 2.0",
+    "licenceUrl": "https://www.elastic.co/licensing/elastic-license",
+    "downloadUrl": "https://www.elastic.co/downloads/jdbc-client"
+  },
+  "properties": [
+    { "name": "host", "label": "Host", "type": "string", "required": true, "group": "basic" },
+    { "name": "port", "label": "Port", "type": "int", "required": true, "default": 9200, "group": "basic" },
+    { "name": "user", "label": "User", "type": "string", "group": "auth",
+      "help": "An Elasticsearch user with read access to the indexes. API keys aren't supported yet." },
+    { "name": "password", "label": "Password", "type": "string", "secret": true, "group": "auth" },
+    { "name": "tls", "label": "TLS (https)", "type": "bool", "default": true, "group": "advanced",
+      "help": "Off only for a cluster without TLS on its HTTP layer; then no password may be sent, except to 127.0.0.1 or localhost." },
+    { "name": "caCertificate", "label": "CA certificate (PEM)", "type": "text", "group": "advanced",
+      "help": "The certificate of the CA that signed the cluster's certificate (for a new cluster, config/certs/http_ca.crt), when it isn't in the server's Java trust store." },
+    { "name": "path", "label": "Path", "type": "string", "group": "advanced",
+      "help": "Only behind a proxy that serves Elasticsearch under a path, for example /search." },
+    { "name": "timeout", "label": "Connect timeout (seconds)", "type": "int", "default": 15, "group": "advanced" }
+  ],
+  "auth": [
+    { "id": "password", "label": "User and password", "properties": ["user", "password"] },
+    { "id": "none", "label": "No sign-in", "properties": [] }
+  ],
+  "capabilities": ["read", "browse", "sql", "test", "pushdown"],
+  "limits": { "connectTimeoutSeconds": 20, "queryTimeoutSeconds": 3600, "fetchSize": 1000, "maxPoolSize": 20 }
+}

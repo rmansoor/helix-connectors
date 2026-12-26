@@ -11,7 +11,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `connector-parent/` | The shared build: licence gate, package layout, SBOM, conformance kit |
 | `connector-kit-support/` | Test support for the conformance kit (test database from `KIT_DB_*`, the package built from `target/`) |
 | `template/` | What `scripts/new-connector.sh` copies for a new connector |
-| `scripts/` | `new-connector.sh`, `kit-db.sh` (test databases in Docker), `assemble.py` and `check-licences.py` (run by the build) |
+| `scripts/` | `new-connector.sh`, `kit-db.sh` (test databases in Docker), `es-conformance.sh` (Elasticsearch's kit, by hand only), `assemble.py` and `check-licences.py` (run by the build) |
 | `docs/licences.md` | Which drivers may ship and how the build enforces it |
 | `docs/duckdb.md` | DuckDB: the DuckDB folder, what a connection may reach, memory and threads |
 | `docs/sqlite.md` | SQLite: the SQLite folder, what a connection may reach, types and dates |
@@ -25,6 +25,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `docs/bigquery.md` | Google BigQuery: a native connector, its service account key, reads, writes and the emulator |
 | `docs/mongodb.md` | MongoDB: a native connector, collections as tables, columns from a validator or a sample, writes |
 | `docs/opensearch.md` | OpenSearch: read-only SQL through the open-source JDBC driver, what the wrapper refuses and adapts, licences |
+| `docs/elasticsearch.md` | Elasticsearch: read-only SQL through Elastic's JDBC driver, which the customer installs (Elastic License), versions, what the wrapper refuses |
 | `docs/pinot.md` | Apache Pinot: a native read-only connector over Pinot's HTTP API, which broker it trusts, the SQL it sends, limits on answers |
 | `docs/rest.md` | REST APIs: a native connector, resources as tables, paging, OpenAPI import, writes, and where calls may go |
 | `docs/files.md` | Files in cloud storage: CSV, JSON lines, Parquet (no Hadoop) and Avro folders of a VFS connection as tables, writes, limits |
