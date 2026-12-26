@@ -1,0 +1,89 @@
+{
+  "descriptorVersion": 1,
+  "id": "files",
+  "name": "Files in cloud storage",
+  "description": "Folders of CSV, JSON lines, Parquet or Avro files in one of the server's VFS connections (Amazon S3, Azure Data Lake Storage, Google Cloud Storage) as tables: every matching file in a folder is one table. Read, append and replace. The storage and its credentials stay in the VFS connection.",
+  "category": "files",
+  "kind": "native",
+  "native": {
+    "factoryClass": "org.pentaho.helix.connectors.files.FilesConnector"
+  },
+  "properties": [
+    {
+      "name": "storage",
+      "label": "VFS connection",
+      "type": "vfs-connection",
+      "required": true,
+      "group": "basic",
+      "help": "The VFS connection whose files these are (Data storage). The connection's sharing applies: reading needs Read, writing needs Write."
+    },
+    {
+      "name": "tables",
+      "label": "Tables",
+      "type": "text",
+      "required": true,
+      "group": "basic",
+      "help": "The tables, as JSON: a list of {\"name\", \"folder\", \"format\" (csv, json, parquet or avro), \"glob\", \"columns\", \"csv\", \"compression\"}. See the connector's guide."
+    },
+    {
+      "name": "maxFiles",
+      "label": "Files per table",
+      "type": "int",
+      "default": 1000,
+      "group": "advanced",
+      "help": "A table with more files is refused, 1 to 100000."
+    },
+    {
+      "name": "maxFileMB",
+      "label": "File size limit (MB)",
+      "type": "int",
+      "default": 1024,
+      "group": "advanced",
+      "help": "A larger file is refused, 1 to 65536."
+    },
+    {
+      "name": "maxReadMB",
+      "label": "Temporary copies per read (MB)",
+      "type": "int",
+      "default": 4096,
+      "group": "advanced",
+      "help": "Parquet files are copied to a temporary folder of the server to be read; a read that needs more stops."
+    },
+    {
+      "name": "maxUncompressedMB",
+      "label": "Uncompressed size per file (MB)",
+      "type": "int",
+      "default": 8192,
+      "group": "advanced",
+      "help": "A Parquet or Avro file that uncompresses to more is refused."
+    },
+    {
+      "name": "maxPageMB",
+      "label": "Uncompressed size per page (MB)",
+      "type": "int",
+      "default": 256,
+      "group": "advanced",
+      "help": "A Parquet page or Avro block that uncompresses to more is refused, 1 to 2047."
+    }
+  ],
+  "auth": [
+    {
+      "id": "none",
+      "label": "The VFS connection's own sign-in",
+      "properties": []
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "browse",
+    "test"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 30,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

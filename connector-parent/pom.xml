@@ -180,7 +180,8 @@
                     <!-- Bouncy Castle's POMs name "Bouncy Castle Licence": its text (the jars' META-INF/LICENSE.md) is the MIT licence -->
                     <licenseMerge>MIT|MIT License|The MIT License|MIT license|The MIT License (MIT)|Bouncy Castle Licence</licenseMerge>
                     <licenseMerge>BSD-2-Clause|BSD 2-Clause License|The BSD 2-Clause License|BSD-2 License</licenseMerge>
-                    <licenseMerge>BSD-3-Clause|BSD 3-clause|New BSD License|BSD New license|The BSD 3-Clause License|Modified BSD License|Revised BSD License|BSD License 3|Go License</licenseMerge>
+                    <!-- the Eclipse Distribution License 1.0 is the BSD 3-Clause text (jts-core, CWBA-652: EDL-1.0 taken over EPL-2.0) -->
+                    <licenseMerge>BSD-3-Clause|BSD 3-clause|New BSD License|BSD New license|The BSD 3-Clause License|Modified BSD License|Revised BSD License|BSD License 3|Go License|Eclipse Distribution License - v 1.0</licenseMerge>
                     <licenseMerge>Public-Domain|Public Domain|The JSON License (Public Domain)</licenseMerge>
                     <licenseMerge>CDDL-1.1|CDDL + GPLv2 with classpath exception|CDDL/GPLv2+CE|CDDL 1.1</licenseMerge>
                     <licenseMerge>EPL-2.0|EPL 2.0|Eclipse Public License 2.0|Eclipse Public License v. 2.0</licenseMerge>
