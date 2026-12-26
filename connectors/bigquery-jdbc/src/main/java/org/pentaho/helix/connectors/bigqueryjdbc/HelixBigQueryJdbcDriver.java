@@ -117,7 +117,14 @@ public final class HelixBigQueryJdbcDriver implements Driver, AutoCloseable {
     }
     Properties checked = checked( hostPort, props );
     HEADER_LOGS.forEach( l -> l.setLevel( Level.INFO ) );
-    Connection c = bigquery.connect( GOOGLE_URL, checked );
+    Connection c;
+    try {
+      c = bigquery.connect( GOOGLE_URL, checked );
+    } catch ( SQLException e ) {
+      // a refused key or token comes back as an HTTP 401 or 403 inside a connection error: CWBA-1041
+      throw SignIn.refused( e, "BigQuery refused the service account key or access token, or it has no access to "
+        + "this project", java.util.Set.of() );
+    }
     return session( checked ) ? c : Autocommit.wrap( c );
   }
 

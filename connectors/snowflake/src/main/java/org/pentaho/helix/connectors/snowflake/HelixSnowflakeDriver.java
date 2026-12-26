@@ -64,6 +64,12 @@ public final class HelixSnowflakeDriver implements Driver {
     }
   }
 
+  /**
+   * Snowflake's error codes for a refused sign-in: 390100 incorrect user or password, 390144 invalid JWT (key pair),
+   * 390303 invalid OAuth token, 390318 expired OAuth token.
+   */
+  static final java.util.Set<Integer> SIGN_IN_CODES = java.util.Set.of( 390100, 390144, 390303, 390318 );
+
   @Override
   public boolean acceptsURL( String url ) {
     return url != null && url.regionMatches( true, 0, PREFIX, 0, PREFIX.length() );
@@ -99,7 +105,14 @@ public final class HelixSnowflakeDriver implements Driver {
         props.setProperty( k, info.getProperty( k ) );
       }
     }
-    return snowflake.connect( PREFIX + host + "/", checked( props ) );
+    Properties checked = checked( props );
+    try {
+      return snowflake.connect( PREFIX + host + "/", checked );
+    } catch ( SQLException e ) {
+      // Snowflake says a wrong password or key with SQLState 08001 and its own codes: CWBA-1041
+      throw SignIn.refused( e, "Snowflake refused the sign-in: check the user and its password, key or token",
+        SIGN_IN_CODES );
+    }
   }
 
   /** The properties as they reach Snowflake's driver: refused ones fail, fixed ones are set. */

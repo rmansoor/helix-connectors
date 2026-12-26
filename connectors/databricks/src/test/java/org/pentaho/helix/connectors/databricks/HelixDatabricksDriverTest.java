@@ -106,4 +106,39 @@ class HelixDatabricksDriverTest {
     }
     assertFalse( d.acceptsURL( "jdbc:spark://x" ) );
   }
+
+  @Test
+  void aWrongTokenIsASignInFailureNotANetworkOne() {
+    // CWBA-1041: the driver reports HTTP 403 Invalid access token as a connection error (08000)
+    SQLException fromDriver = new SQLException( "Communication link failure. Failed to connect to server.",
+      "CONNECTION_ERROR", new SQLException( "HTTP 403 Forbidden: Invalid access token", "08000" ) );
+    Driver failing = (Driver) Proxy.newProxyInstance( getClass().getClassLoader(), new Class<?>[] { Driver.class },
+      ( p, m, a ) -> {
+        if ( m.getName().equals( "connect" ) ) {
+          throw fromDriver;
+        }
+        return 3;
+      } );
+    SQLException e = assertThrows( SQLException.class, () -> new HelixDatabricksDriver( failing ).connect( URL,
+      props( "user", "token", "password", "dapi-wrong" ) ) );
+    assertEquals( "28000", e.getSQLState() );
+    assertEquals( fromDriver, e.getCause() );
+    org.junit.jupiter.api.Assertions.assertFalse( e.getMessage().contains( "dapi-wrong" ) );
+  }
+
+  @Test
+  void aNetworkFailureStaysOne() {
+    SQLException fromDriver = new SQLException( "Connection refused", "08001",
+      new java.net.ConnectException( "Connection refused" ) );
+    Driver failing = (Driver) Proxy.newProxyInstance( getClass().getClassLoader(), new Class<?>[] { Driver.class },
+      ( p, m, a ) -> {
+        if ( m.getName().equals( "connect" ) ) {
+          throw fromDriver;
+        }
+        return 3;
+      } );
+    SQLException e = assertThrows( SQLException.class, () -> new HelixDatabricksDriver( failing ).connect( URL,
+      props( "user", "token", "password", "dapi-x" ) ) );
+    assertEquals( "08001", e.getSQLState() );
+  }
 }

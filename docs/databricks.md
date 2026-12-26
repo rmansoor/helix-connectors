@@ -55,3 +55,7 @@ EDL-1.0 / EPL-2.0, taken under EDL-1.0). Databricks' NOTICE names FindBugs annot
 Databricks has no local edition or emulator, so the conformance kit (`DatabricksConformanceIT`) runs only against a real
 workspace, when `KIT_DB_DATABRICKS=1` and `KIT_DB_*` plus `KIT_DB_HTTP_PATH` name it. CI checks the package, the licence
 records and the wrapper's unit tests. No check against Databricks itself has run: that needs a paid account.
+
+## A refused sign-in
+
+When Databricks refuses the sign-in (a wrong or expired token, password or key, or one without access), its driver reports a connection error. The connector reports it as a refused sign-in instead (SQLState 28000), so Test connection says the sign-in failed, not that no database answers (CWBA-1041). The driver's own error stays attached as the cause. A real network failure is still reported as one.

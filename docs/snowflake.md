@@ -46,3 +46,7 @@ The jar has native code (Netty's tcnative and epoll for Linux, macOS and Windows
 Snowflake has no local edition or emulator, so the conformance kit (`SnowflakeConformanceIT`) runs only against a real
 account, when `KIT_DB_SNOWFLAKE=1` and `KIT_DB_*` name it (plus `KIT_DB_WAREHOUSE`). CI checks the package, the licence
 records and the wrapper's unit tests. No check against Snowflake itself has run: that needs a paid account.
+
+## A refused sign-in
+
+When Snowflake refuses the sign-in (a wrong or expired token, password or key, or one without access), its driver reports a connection error. The connector reports it as a refused sign-in instead (SQLState 28000), so Test connection says the sign-in failed, not that no database answers (CWBA-1041). The driver's own error stays attached as the cause. A real network failure is still reported as one.

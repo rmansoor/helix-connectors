@@ -70,3 +70,7 @@ builds (Apache-2.0 with BSD/ISC support code), so the descriptor says `"nativeCo
   prepared statement's parameters from a dry run and reads an update's row count from BigQuery's answer, and the
   emulator leaves both out (it also runs the dry run for real). So filters with parameters and writes through
   prepared statements have no check against BigQuery here.
+
+## A refused sign-in
+
+When BigQuery refuses the sign-in (a wrong or expired token, password or key, or one without access), its driver reports a connection error. The connector reports it as a refused sign-in instead (SQLState 28000), so Test connection says the sign-in failed, not that no database answers (CWBA-1041). The driver's own error stays attached as the cause. A real network failure is still reported as one.

@@ -147,6 +147,10 @@ public final class HelixSpannerDriver implements Driver, AutoCloseable {
       + "/databases/" + m.group( 5 );
     try {
       return Adapted.wrap( spanner.connect( clean, p.props ) );
+    } catch ( SQLException e ) {
+      // gRPC's UNAUTHENTICATED or PERMISSION_DENIED inside a connection error: CWBA-1041
+      throw SignIn.refused( e, "Spanner refused the service account key or access token, or it has no access to this "
+        + "database", java.util.Set.of() );
     } finally {
       deleteKey( p );
     }
