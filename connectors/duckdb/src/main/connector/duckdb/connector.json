@@ -79,10 +79,11 @@
     {
       "name": "s3_endpoint",
       "label": "S3 endpoint",
-      "type": "string",
+      "type": "server-choice",
+      "choicesFrom": "helix.duckdb.s3Endpoints",
       "default": "aws",
       "group": "advanced",
-      "help": "The name of one of the administrator's S3 endpoints (-Dhelix.duckdb.s3Endpoints, name=https://host[:port]); aws, AWS's public endpoints, by default. Never a URL."
+      "help": "One of the S3 endpoints the administrator lists (aws: AWS's public endpoints). Only their names are shown here."
     },
     {
       "name": "s3_region",

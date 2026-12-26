@@ -15,11 +15,20 @@
 
   <properties>
     <connector.id>duckdb</connector.id>
+    <!-- CWBA-1061: the server-choice property type (the S3 endpoint list) is in helix-plugin-core 0.2.0 -->
+    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
     <!-- Category-B licences of unmodified parts the vendor's driver bundles, each recorded in licenses/EXCEPTIONS.md:
     <licence.extra>|EPL-2.0</licence.extra> -->
   </properties>
 
   <dependencies>
+    <dependency>
+      <!-- 0.2.0's descriptor reader and ServerChoices, for S3EndpointChoicesTest -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
       <groupId>org.duckdb</groupId>
