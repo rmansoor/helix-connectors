@@ -93,7 +93,21 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ID: ${{ inputs.connector }}
-        run: mvn -B -ntp -U -pl "connectors/$ID" -am package -DskipTests
+        # install (on this runner only), so the next step can resolve the module on its own
+        run: mvn -B -ntp -U -pl "connectors/$ID" -am install -DskipTests
+      # a release never builds on an unreleased dependency: a helix-plugin-core X.Y.Z-SNAPSHOT only once vX.Y.Z is
+      # released (so the files connector, on 0.2.0-SNAPSHOT, waits for v0.2.0), and no other snapshot at all
+      - name: No unreleased dependency
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
+          ID: ${{ inputs.connector }}
+        run: |
+          export HELIX_PLUGIN_CORE_RELEASES="$(gh release list -R rmansoor/helix-plugin-core --exclude-pre-releases \
+            --limit 100 --json tagName --jq '.[].tagName' | tr '\n' ' ')"
+          echo "helix-plugin-core releases: $HELIX_PLUGIN_CORE_RELEASES"
+          mvn -B -ntp -q -f "connectors/$ID/pom.xml" dependency:list -DoutputFile="$RUNNER_TEMP/deps.txt"
+          python3 scripts/check-release-deps.py "$RUNNER_TEMP/deps.txt"
       - name: Package
         id: hpk
         uses: rmansoor/helix-plugin-core/.github/actions/build-hpk@main
