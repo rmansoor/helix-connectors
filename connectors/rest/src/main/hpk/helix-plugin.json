@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-rest",
+  "name": "REST and OpenAPI connector",
+  "description": "REST APIs as tables: paging, JSON paths to rows, OpenAPI import, and writes with POST. It needs no driver: the connector brings Jackson (Apache-2.0) only.",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "rest"
+    ]
+  }
+}
