@@ -105,8 +105,10 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ID: ${{ inputs.connector }}
-        # install (on this runner only), so the next step can resolve the module on its own
-        run: mvn -B -ntp -U -pl "connectors/$ID" -am install -DskipTests
+        # install (on this runner only), so the next step can resolve the module on its own. A connector with no Java
+        # code of its own (a JDBC connector such as redshift) has no jar (skipIfEmpty), only attachments:
+        # allowIncompleteProjects lets the install plugin take it instead of failing "did not assign a main file".
+        run: mvn -B -ntp -U -pl "connectors/$ID" -am install -DskipTests -DallowIncompleteProjects=true
       # a release never builds on an unreleased dependency: a helix-plugin-core X.Y.Z-SNAPSHOT only once vX.Y.Z is
       # released (so the files connector, on 0.2.0-SNAPSHOT, waits for v0.2.0), and no other snapshot at all
       - name: No unreleased dependency
@@ -138,6 +140,7 @@ jobs:
           REGION: ${{ vars.AWS_REGION }}
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
+          DRY_RUN: ${{ inputs.dry-run }}
         run: |
           set -euo pipefail
           if [ "$EVENT" = pull_request ]; then
@@ -152,7 +155,15 @@ jobs:
           [[ $KEY =~ ^(alias/[A-Za-z0-9/_-]+|arn:aws:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/[A-Za-z0-9/_-]+)$ ]] \
             || { echo "::error::AWS_SIGNING_KEY must be alias/<name> or a KMS key or alias ARN"; exit 1; }
           [[ $REGION =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]] || { echo "::error::AWS_REGION isn't a region"; exit 1; }
-          [ "$REF" = refs/heads/main ] || { echo "::error::Signed releases come from main; this run is on $REF"; exit 1; }
+          if [ "$REF" != refs/heads/main ]; then
+            # the role signs only for main; a dry run publishes nothing, so it may check a branch's build unsigned
+            if [ "$DRY_RUN" = true ]; then
+              echo "sign=false" >> "$GITHUB_OUTPUT"
+              echo "::notice::A dry run on $REF is checked unsigned: only main may sign"
+              exit 0
+            fi
+            echo "::error::Signed releases come from main; this run is on $REF"; exit 1
+          fi
           echo "sign=true" >> "$GITHUB_OUTPUT"
       - name: Sign in to AWS (OIDC)
         if: ${{ steps.signing.outputs.sign == 'true' }}
