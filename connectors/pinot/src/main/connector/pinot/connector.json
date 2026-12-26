@@ -1,0 +1,100 @@
+{
+  "descriptorVersion": 1,
+  "id": "pinot",
+  "name": "Apache Pinot",
+  "description": "Apache Pinot 1.2 and later, read only, over Pinot's own HTTP API (no JDBC driver). Tables and schemas from the controller, SQL to a broker.",
+  "category": "database",
+  "kind": "native",
+  "native": {
+    "factoryClass": "org.pentaho.helix.connectors.pinot.PinotConnector"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Controller host",
+      "type": "string",
+      "required": true,
+      "group": "basic",
+      "help": "The Pinot controller, as a plain name or address."
+    },
+    {
+      "name": "port",
+      "label": "Controller port",
+      "type": "int",
+      "required": true,
+      "default": 9000,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "tls",
+      "label": "TLS (https)",
+      "type": "bool",
+      "default": true,
+      "group": "advanced",
+      "help": "With TLS off, a password is sent only to this computer (localhost)."
+    },
+    {
+      "name": "brokerUrl",
+      "label": "Broker URL",
+      "type": "string",
+      "group": "advanced",
+      "help": "For example https://broker.example.com:8099. Empty: a broker the controller lists on the controller's own host. Brokers on other hosts are used only when named here."
+    },
+    {
+      "name": "multistage",
+      "label": "Multi-stage query engine",
+      "type": "bool",
+      "default": false,
+      "group": "advanced",
+      "help": "Pinot's multi-stage engine, for tables that need it."
+    },
+    {
+      "name": "maxResponseMB",
+      "label": "Answer limit (MB)",
+      "type": "int",
+      "default": 64,
+      "group": "advanced",
+      "help": "The largest answer a read takes, 1 to 1024 MB. A larger one is refused; ask for fewer rows or columns."
+    }
+  ],
+  "auth": [
+    {
+      "id": "none",
+      "label": "No sign-in",
+      "properties": []
+    },
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "browse",
+    "test",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

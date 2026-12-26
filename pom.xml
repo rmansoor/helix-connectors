@@ -35,5 +35,6 @@
     <module>connectors/exasol</module>
     <module>connectors/druid</module>
     <module>connectors/sqlite</module>
+    <module>connectors/pinot</module>
   </modules>
 </project>
