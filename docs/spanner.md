@@ -70,3 +70,7 @@ replacements fail as a whole. Use append in batches for those.
 - `SpannerConformanceIT`: the conformance kit on CI against Google's Cloud Spanner emulator (Apache-2.0,
   `scripts/kit-db.sh spanner`). It covers reads, types, filters, a limit, writes with REPLACE, secrets and
   unload/reload. The emulator takes no sign-in, so the bad-sign-in check is skipped.
+
+## A refused sign-in
+
+When Spanner refuses the sign-in (a wrong or expired token, password or key, or one without access), its driver reports a connection error. The connector reports it as a refused sign-in instead (SQLState 28000), so Test connection says the sign-in failed, not that no database answers (CWBA-1041). The driver's own error stays attached as the cause. A real network failure is still reported as one.

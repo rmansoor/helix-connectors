@@ -99,7 +99,14 @@ public final class HelixDatabricksDriver implements Driver {
         props.setProperty( k, info.getProperty( k ) );
       }
     }
-    return databricks.connect( PREFIX + host + "/" + ( schema.isEmpty() ? "default" : schema ), checked( props ) );
+    Properties checked = checked( props );
+    try {
+      return databricks.connect( PREFIX + host + "/" + ( schema.isEmpty() ? "default" : schema ), checked );
+    } catch ( SQLException e ) {
+      // a wrong token is an HTTP 401 or 403 that the driver reports as a connection error (08000): CWBA-1041
+      throw SignIn.refused( e, "Databricks refused the token or service principal: check it, and that it is for this "
+        + "workspace", java.util.Set.of() );
+    }
   }
 
   /** The properties as they reach Databricks' driver: refused ones fail, fixed ones are set, sign-in is checked. */
