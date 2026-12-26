@@ -34,5 +34,6 @@
     <module>connectors/vertica</module>
     <module>connectors/exasol</module>
     <module>connectors/druid</module>
+    <module>connectors/sqlite</module>
   </modules>
 </project>

@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-sqlite",
+  "name": "SQLite connector",
+  "description": "SQLite database files inside a folder the administrator sets, through sqlite-jdbc (Apache-2.0), which comes with the connector.",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "sqlite"
+    ]
+  }
+}
