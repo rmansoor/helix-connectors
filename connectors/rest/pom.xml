@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-653: REST APIs as tables (paging, JSON paths to rows, OpenAPI import) and writes with POST, a native connector
+       over the JDK's HTTP client. Its only bundled library is Jackson (Apache-2.0). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-rest</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: REST and OpenAPI</name>
+
+  <properties>
+    <connector.id>rest</connector.id>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <!-- the JSON reader and writer: the same version as connector-opensearch and connector-pinot; read with
+           StreamReadConstraints (RestHttp) behind a byte cap -->
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.18.13</version>
+    </dependency>
+    <dependency>
+      <!-- the connector SPI: the host gives it (ConnectorRegistry.SHARED_PACKAGES) -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <!-- paging, errors, sign-in, time-outs and redirects against stubbed APIs (test only, never packaged) -->
+      <groupId>org.wiremock</groupId>
+      <artifactId>wiremock-standalone</artifactId>
+      <version>3.13.1</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

@@ -1,0 +1,139 @@
+{
+  "descriptorVersion": 1,
+  "id": "rest",
+  "name": "REST API",
+  "description": "A REST API's resources as tables: paging, JSON paths to the rows, an OpenAPI 3 import, and writes with POST (replace and upsert where a resource defines them). Only paths under the base URL are called, and redirects aren't followed.",
+  "category": "api",
+  "kind": "native",
+  "native": {
+    "factoryClass": "org.pentaho.helix.connectors.rest.RestConnector"
+  },
+  "properties": [
+    {
+      "name": "baseUrl",
+      "label": "Base URL",
+      "type": "string",
+      "required": true,
+      "group": "basic",
+      "help": "For example https://api.example.com/v1. Every call goes to a path under it: other hosts, and paths above it, are refused."
+    },
+    {
+      "name": "resources",
+      "label": "Resources",
+      "type": "text",
+      "group": "basic",
+      "help": "The tables, as JSON: a list of {\"name\", \"path\", \"rows\", \"paging\", \"columns\", \"write\"}. See the connector's guide. A resource named here wins over one of the same name from the OpenAPI document."
+    },
+    {
+      "name": "openApi",
+      "label": "OpenAPI document",
+      "type": "text",
+      "group": "basic",
+      "help": "Optional: a path under the base URL (such as openapi.json), or the document itself (OpenAPI 3.0 or 3.1, JSON). Each GET without path parameters that answers a list becomes a table."
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "token",
+      "label": "Bearer token",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "apiKeyHeader",
+      "label": "API key header",
+      "type": "string",
+      "group": "auth",
+      "help": "The header the key goes in, such as X-API-Key. Leave empty and set the query parameter instead for APIs that take the key in the URL."
+    },
+    {
+      "name": "apiKeyParam",
+      "label": "API key query parameter",
+      "type": "string",
+      "group": "auth",
+      "help": "Only for APIs that need the key in the URL, such as api_key. A header is safer: prefer it when the API takes one."
+    },
+    {
+      "name": "apiKey",
+      "label": "API key",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "maxResponseMB",
+      "label": "Answer limit (MB)",
+      "type": "int",
+      "default": 64,
+      "group": "advanced",
+      "help": "The largest answer (one page, or the OpenAPI document) a call takes, 1 to 1024 MB."
+    },
+    {
+      "name": "maxPages",
+      "label": "Pages per read",
+      "type": "int",
+      "default": 1000,
+      "group": "advanced",
+      "help": "A read stops with an error after this many pages, 1 to 100000."
+    },
+    {
+      "name": "maxRows",
+      "label": "Rows per read",
+      "type": "int",
+      "default": 1000000,
+      "group": "advanced",
+      "help": "A read stops with an error after this many rows, 1 to 100000000."
+    }
+  ],
+  "auth": [
+    {
+      "id": "none",
+      "label": "No sign-in",
+      "properties": []
+    },
+    {
+      "id": "password",
+      "label": "User and password (basic)",
+      "properties": [
+        "user",
+        "password"
+      ]
+    },
+    {
+      "id": "token",
+      "label": "API key or bearer token",
+      "properties": [
+        "token",
+        "apiKeyHeader",
+        "apiKeyParam",
+        "apiKey"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "upsert",
+    "browse",
+    "test"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

@@ -26,6 +26,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `docs/mongodb.md` | MongoDB: a native connector, collections as tables, columns from a validator or a sample, writes |
 | `docs/opensearch.md` | OpenSearch: read-only SQL through the open-source JDBC driver, what the wrapper refuses and adapts, licences |
 | `docs/pinot.md` | Apache Pinot: a native read-only connector over Pinot's HTTP API, which broker it trusts, the SQL it sends, limits on answers |
+| `docs/rest.md` | REST APIs: a native connector, resources as tables, paging, OpenAPI import, writes, and where calls may go |
 | `docs/vertica-exasol.md` | Vertica and Exasol: drivers the customer installs, the builds accepted, and how the tests run |
 | `docs/druid.md` | Apache Druid: read only through Avatica, what the wrapper refuses and adapts, the test database |
 

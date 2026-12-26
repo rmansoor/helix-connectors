@@ -36,5 +36,6 @@
     <module>connectors/druid</module>
     <module>connectors/sqlite</module>
     <module>connectors/pinot</module>
+    <module>connectors/rest</module>
   </modules>
 </project>
