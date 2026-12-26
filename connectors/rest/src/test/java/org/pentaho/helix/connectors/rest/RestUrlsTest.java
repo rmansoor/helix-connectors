@@ -75,6 +75,36 @@ class RestUrlsTest {
     }
   }
 
+  /** The reviewer's cases (2026-12-26): a base of /api is compared by whole segments. */
+  @Test
+  void aBasePathIsComparedByWholeSegments() {
+    RestUrls api = RestUrls.of( "https://h.example.com/api" );
+    assertEquals( "https://h.example.com/api/", api.base().toString(), "the base path always ends with /" );
+    assertTrue( api.inside( URI.create( "https://h.example.com/api" ) ) );
+    assertTrue( api.inside( URI.create( "https://h.example.com/api/" ) ) );
+    assertTrue( api.inside( URI.create( "https://h.example.com/api/x/y?p=2" ) ) );
+    for ( String out : List.of( "https://h.example.com/apix/orders", "https://h.example.com/api-admin/users",
+      "https://h.example.com/apix", "https://h.example.com/ap", "https://h.example.com/", "https://h.example.com",
+      "https://h.example.com:8443/api/x", "http://h.example.com/api/x", "http://h.example.com:443/api/x",
+      "https://h.example.com:80/api/x", "https://other.example.com/api/x" ) ) {
+      assertFalse( api.inside( URI.create( out ) ), out );
+    }
+    // the same as next-page links: refused, relative or absolute
+    for ( String link : List.of( "/apix/orders", "/api-admin/users", "https://h.example.com/apix/orders",
+      "https://h.example.com/api-admin/users", "../apix/orders", "/api/%2e%2e/admin", "/api/%2E%2E/admin",
+      "/api/x/%2e%2e/%2e%2e/admin", "/api/a%2Fb", "/api/a%2fb/c", "/api/%2e%2e%2Fadmin",
+      "https://h.example.com:8443/api/orders", "http://h.example.com/api/orders", "http://h.example.com:443/api/orders",
+      "https://h.example.com:80/api/orders" ) ) {
+      assertThrows( ConnectorException.class, () -> api.follow( link, null ), link );
+    }
+    assertEquals( "https://h.example.com/api/orders?page=2", api.follow( "https://h.example.com:443/api/orders?page=2",
+      null ).toString().replace( ":443", "" ) );
+    // and as resource paths
+    for ( String path : List.of( "../apix/orders", "%2e%2e/admin", "a%2Fb" ) ) {
+      assertThrows( ConnectorException.class, () -> api.resolve( path, null ), path );
+    }
+  }
+
   @Test
   void messagesNeverHoldTheQuery() {
     assertEquals( "api.example.com/v1/orders", RestUrls.where( URI.create( "https://api.example.com/v1/orders?api_key=s3cret" ) ) );

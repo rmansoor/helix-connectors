@@ -142,10 +142,17 @@ final class RestUrls {
     return build( u.getRawPath(), all );
   }
 
+  /**
+   * Whether {@code u} is on the base URL's scheme, host and port and under its path, compared by whole segments: the
+   * base path is taken with a trailing slash, so a base of {@code /api} allows {@code /api} and {@code /api/x} but not
+   * {@code /apix} or {@code /api-admin}.
+   */
   boolean inside( URI u ) {
+    String basePath = base.getRawPath().endsWith( "/" ) ? base.getRawPath() : base.getRawPath() + "/";
+    String path = u.getRawPath();
     return u.getScheme() != null && u.getScheme().equalsIgnoreCase( base.getScheme() ) && u.getHost() != null
       && u.getHost().equalsIgnoreCase( base.getHost() ) && port( u ) == port( base ) && u.getRawUserInfo() == null
-      && u.getRawPath() != null && ( u.getRawPath() + "/" ).startsWith( base.getRawPath() );
+      && path != null && ( path.endsWith( "/" ) ? path : path + "/" ).startsWith( basePath );
   }
 
   private static int port( URI u ) {
