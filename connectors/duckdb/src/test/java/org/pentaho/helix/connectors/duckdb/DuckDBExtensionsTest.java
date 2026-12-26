@@ -199,6 +199,26 @@ class DuckDBExtensionsTest {
     }
   }
 
+  /** iceberg's catalogs (REST, Glue, S3 Tables) go through its own AWS SDK: with iceberg, no ATTACH at all. */
+  @Test
+  void withIcebergNoCatalogIsAttached() throws Exception {
+    try ( Connection c = open( "i.duckdb", "extensions", "iceberg", "s3_prefixes", "s3://bucket/lake/", "s3_endpoint",
+      "fake", "s3_key_id", "AKIACONNECTION", "s3_secret", "conn-Secret-123" ) ) {
+      for ( String sql : List.of( "ATTACH '123456789012' AS g (TYPE iceberg, ENDPOINT_TYPE glue, SECRET helix_s3_0)",
+        "ATTACH 'arn:aws:s3tables:us-east-1:123456789012:bucket/b' AS t (TYPE iceberg, ENDPOINT_TYPE s3_tables)",
+        "ATTACH 'wh' AS r (TYPE 'iceberg', ENDPOINT 'https://glue.us-east-1.amazonaws.com/iceberg')",
+        "attach /* x */ 'a.duckdb' as a" ) ) {
+        try ( Statement st = c.createStatement() ) {
+          SQLException e = assertThrows( SQLException.class, () -> st.execute( sql ), sql );
+          assertTrue( e.getMessage().startsWith( "DuckDB: with the iceberg extension, ATTACH is refused" ), e.getMessage() );
+        }
+      }
+      refused( c, "SELECT * FROM iceberg_scan('s3://other/t')" );
+    }
+    noServerCredentials();
+    assertTrue( requests.isEmpty(), "nothing left the server: " + requests );
+  }
+
   // ---- the vetted files
 
   @Test

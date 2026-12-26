@@ -87,6 +87,9 @@ So:
 - **No secrets from SQL.** `CREATE`, `ALTER` and `DROP SECRET` are refused before DuckDB sees them (`SecretGuard`,
   which reads strings, quoted names, dollar quotes and nested comments as DuckDB does). `duckdb_secrets()` shows the
   connection's secret redacted.
+- **No Iceberg catalogs.** With the iceberg extension, every `ATTACH` is refused. iceberg's REST, Glue and S3 Tables
+  catalogs go through its own AWS SDK (aws-sdk-cpp), outside DuckDB's allowed places. Read Iceberg tables with
+  `iceberg_scan('s3://<prefix>/<table>')`, which DuckDB keeps inside the prefixes.
 - **No other extension**, and no `INSTALL`, `LOAD` or `SET` after the lock.
 - **Two connections to one file** in one server must have the same extensions, places and S3 key. A second one with
   others is refused.
