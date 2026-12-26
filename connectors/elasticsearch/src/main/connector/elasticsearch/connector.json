@@ -27,8 +27,10 @@
     { "name": "host", "label": "Host", "type": "string", "required": true, "group": "basic" },
     { "name": "port", "label": "Port", "type": "int", "required": true, "default": 9200, "group": "basic" },
     { "name": "user", "label": "User", "type": "string", "group": "auth",
-      "help": "An Elasticsearch user with read access to the indexes. API keys aren't supported yet." },
+      "help": "An Elasticsearch user with read access to the indexes." },
     { "name": "password", "label": "Password", "type": "string", "secret": true, "group": "auth" },
+    { "name": "apiKey", "label": "API key (encoded)", "type": "string", "secret": true, "group": "auth",
+      "help": "The encoded value the Create API key API returns. Needs Elastic's JDBC driver 9.4 or later. Not together with a user and password." },
     { "name": "tls", "label": "TLS (https)", "type": "bool", "default": true, "group": "advanced",
       "help": "Off only for a cluster without TLS on its HTTP layer; then no password may be sent, except to 127.0.0.1 or localhost." },
     { "name": "caCertificate", "label": "CA certificate (PEM)", "type": "text", "group": "advanced",
@@ -39,6 +41,7 @@
   ],
   "auth": [
     { "id": "password", "label": "User and password", "properties": ["user", "password"] },
+    { "id": "token", "label": "API key", "properties": ["apiKey"] },
     { "id": "none", "label": "No sign-in", "properties": [] }
   ],
   "capabilities": ["read", "browse", "sql", "test", "pushdown"],
