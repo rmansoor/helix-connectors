@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "keys": [
+    {
+      "id": "helix-plugin-signing-2026",
+      "status": "active",
+      "publicKey": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAErLgAbbYrFO0VpWmQgp3U1qGAlkXV\ntmbZ+00m9S4YGfuxRTdZbJcP2p5R08stHEGBZ4qJFcBFf+cjOvJkRQvQQQ==\n-----END PUBLIC KEY-----"
+    }
+  ]
+}
