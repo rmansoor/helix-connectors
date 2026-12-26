@@ -6,9 +6,17 @@ name: release
 # and its SBOM. The module then moves to the next -SNAPSHOT. Run by hand only, and only after the user's go
 # (releases are on hold, 2026-12-16).
 #
-# Signing (decision A5): set the repository variable HELIX_SIGNING_KEY_REF (a cosign key reference in the key service)
-# and the variable HELIX_TRUSTED_KEYS (the public keys file servers trust). Without them the package is released
-# unsigned and says so; servers install it only with allow-unsigned.
+# Signing (decision A5, CWBA-615): the production key is in AWS KMS (alias/helix-plugin-signing, ECC P-256); its private
+# half never leaves KMS. The job signs in with GitHub's OIDC token as the role helix-plugin-signing-ci, which may only
+# sign with that key and only for this repository's main branch and its release tags, so no AWS key is kept in GitHub.
+# Set the repository variables (not secrets) AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY (alias/helix-plugin-signing) and
+# AWS_REGION (us-east-1). Without all three the package is released unsigned and says so; servers then install it only
+# with allow-unsigned. With them, a release from another branch stops, as the role wouldn't sign there. The conformance
+# kit then checks the signature against signing/trusted-keys.json (the production public key, as servers trust it),
+# with allow-unsigned off.
+#
+# dry-run: builds, signs and checks the package as a release would, keeps it as the run's artifact, and stops: no
+# commit, tag, push or release.
 
 on:
   workflow_dispatch:
@@ -22,6 +30,10 @@ on:
       next:
         description: Next development version, X.Y.Z (default patch + 1)
         required: false
+      dry-run:
+        description: Build, sign and check only (CWBA-615); no commit, tag, push or release. The signed package is kept as the run's artifact.
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -117,27 +129,76 @@ jobs:
           server: connectors/${{ inputs.connector }}/target/server
           sbom: connectors/${{ inputs.connector }}/target/bom.json
           out: ${{ runner.temp }}/hpk
+      # CWBA-615: sign only with all three variables, never for a pull request, and only from main
+      - name: Signing set up?
+        id: signing
+        env:
+          ROLE: ${{ vars.AWS_SIGNING_ROLE_ARN }}
+          KEY: ${{ vars.AWS_SIGNING_KEY }}
+          REGION: ${{ vars.AWS_REGION }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then
+            echo "sign=false" >> "$GITHUB_OUTPUT"; echo "A pull request never signs"; exit 0
+          fi
+          if [ -z "$ROLE" ] || [ -z "$KEY" ] || [ -z "$REGION" ]; then
+            echo "sign=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Signing isn't set up (AWS_SIGNING_ROLE_ARN, AWS_SIGNING_KEY, AWS_REGION), so the package is released unsigned"
+            exit 0
+          fi
+          [[ $ROLE =~ ^arn:aws:iam::[0-9]{12}:role/[A-Za-z0-9+=,.@_/-]+$ ]] || { echo "::error::AWS_SIGNING_ROLE_ARN isn't a role ARN"; exit 1; }
+          [[ $KEY =~ ^(alias/[A-Za-z0-9/_-]+|arn:aws:kms:[a-z0-9-]+:[0-9]{12}:(key|alias)/[A-Za-z0-9/_-]+)$ ]] \
+            || { echo "::error::AWS_SIGNING_KEY must be alias/<name> or a KMS key or alias ARN"; exit 1; }
+          [[ $REGION =~ ^[a-z]{2}(-[a-z]+)+-[0-9]$ ]] || { echo "::error::AWS_REGION isn't a region"; exit 1; }
+          [ "$REF" = refs/heads/main ] || { echo "::error::Signed releases come from main; this run is on $REF"; exit 1; }
+          echo "sign=true" >> "$GITHUB_OUTPUT"
+      - name: Sign in to AWS (OIDC)
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_SIGNING_ROLE_ARN }}
+          role-session-name: helix-connectors-release-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
       - name: Sign
-        if: ${{ vars.HELIX_SIGNING_KEY_REF != '' }}
+        if: ${{ steps.signing.outputs.sign == 'true' }}
         uses: rmansoor/helix-plugin-core/.github/actions/sign-hpk@main
         with:
           package: ${{ steps.hpk.outputs.package }}
-          key: ${{ vars.HELIX_SIGNING_KEY_REF }}
-      - name: Unsigned
-        if: ${{ vars.HELIX_SIGNING_KEY_REF == '' }}
+          key: awskms:///${{ vars.AWS_SIGNING_KEY }}
+      # The signature checked with the committed public key itself (the kit checks it again, as a server does)
+      - name: Check the signature with the production public key
+        if: ${{ steps.signing.outputs.sign == 'true' }}
+        env:
+          HPK: ${{ steps.hpk.outputs.package }}
         run: |
-          echo "::warning::No signing key set up (HELIX_SIGNING_KEY_REF), so the package is released unsigned"
+          set -euo pipefail
+          work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+          unzip -q "$HPK" SHA256SUMS SHA256SUMS.sig -d "$work"
+          cosign verify-blob --insecure-ignore-tlog --key signing/helix-plugin-signing.pub \
+            --signature "$work/SHA256SUMS.sig" "$work/SHA256SUMS"
       - name: Conformance kit on the released package
         env:
           GITHUB_TOKEN: ${{ github.token }}
           ID: ${{ inputs.connector }}
           HPK: ${{ steps.hpk.outputs.package }}
-          TRUSTED: ${{ vars.HELIX_TRUSTED_KEYS }}
+          SIGNED: ${{ steps.signing.outputs.sign }}
         run: |
           extra=()
-          if [ -n "$TRUSTED" ]; then printf '%s\n' "$TRUSTED" > "$RUNNER_TEMP/trusted-keys"; extra=("-Dhelix.connector.trustedKeys=$RUNNER_TEMP/trusted-keys"); fi
+          # a signed package must verify against the production public key, with allow-unsigned off
+          if [ "$SIGNED" = true ]; then extra=("-Dhelix.connector.trustedKeys=$PWD/signing/trusted-keys.json"); fi
           mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK" "${extra[@]}"
+      - name: Keep the dry run's package
+        if: ${{ inputs.dry-run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dry-run-${{ inputs.connector }}-${{ inputs.version }}
+          path: ${{ steps.hpk.outputs.package }}
+          retention-days: 7
+          if-no-files-found: error
       - name: Tag, next snapshot and release
+        if: ${{ !inputs.dry-run }}
         env:
           GH_TOKEN: ${{ github.token }}
           ID: ${{ inputs.connector }}
