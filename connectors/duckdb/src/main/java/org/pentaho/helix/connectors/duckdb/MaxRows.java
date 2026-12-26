@@ -74,6 +74,7 @@ final class MaxRows {
         default -> {
         }
       }
+      guard( m, args );
       Object r = call( target, m, args );
       if ( r instanceof CallableStatement s ) {
         return proxy( CallableStatement.class, s, new StatementHandler( s, (Connection) self ) );
@@ -85,6 +86,18 @@ final class MaxRows {
         return proxy( Statement.class, s, new StatementHandler( s, (Connection) self ) );
       }
       return r;
+    }
+  }
+
+  /** CWBA-790: SQL that makes, changes or drops a secret is refused before DuckDB sees it ({@link SecretGuard}). */
+  static void guard( Method m, Object[] args ) throws SQLException {
+    if ( args != null && args.length > 0 && args[ 0 ] instanceof String sql ) {
+      switch ( m.getName() ) {
+        case "prepareStatement", "prepareCall", "nativeSQL", "execute", "executeQuery", "executeUpdate",
+          "executeLargeUpdate", "addBatch" -> SecretGuard.check( sql );
+        default -> {
+        }
+      }
     }
   }
 
@@ -138,6 +151,7 @@ final class MaxRows {
         default -> {
         }
       }
+      guard( m, args );
       Object r = call( target, m, args );
       if ( r instanceof ResultSet rs ) {
         return proxy( ResultSet.class, rs, new ResultSetHandler( rs, max, (Statement) self ) );

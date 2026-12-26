@@ -54,3 +54,9 @@ under this repository's Apache-2.0 licence and listed in the SBOM.
 
 A part that is a jar of its own in `lib/` (not shaded) also needs `licence.extra` in the module's pom, for example
 `<licence.extra>|CDDL-1.1</licence.extra>`, so the Maven gate lets it through.
+
+## The curl licence is permissive (CWBA-790, reviewer 2026-12-26)
+
+The "curl" licence (MIT-style, OSI-approved) counts as permissive, like zlib and BSL-1.0. It's in DuckDB's httpfs
+extension (curl 8.21.0), which ships in the optional DuckDB extension packages with its text.
+

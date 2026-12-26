@@ -61,6 +61,49 @@
       "type": "int",
       "default": 4,
       "group": "advanced"
+    },
+    {
+      "name": "extensions",
+      "label": "Extensions",
+      "type": "string",
+      "group": "advanced",
+      "help": "Optional: httpfs (S3) and iceberg, comma-separated. They come from the optional package connector-duckdb-extensions-<platform> (DuckDB's signed builds, pinned by SHA-256) and load before the connection is locked. The administrator can allow fewer with -Dhelix.duckdb.extensions."
+    },
+    {
+      "name": "s3_prefixes",
+      "label": "S3 prefixes",
+      "type": "text",
+      "group": "advanced",
+      "help": "With httpfs: the only S3 places this connection's SQL may read and write, one per line, such as s3://sales-bucket/lake/ (ending with /)."
+    },
+    {
+      "name": "s3_endpoint",
+      "label": "S3 endpoint",
+      "type": "string",
+      "default": "aws",
+      "group": "advanced",
+      "help": "The name of one of the administrator's S3 endpoints (-Dhelix.duckdb.s3Endpoints, name=https://host[:port]); aws, AWS's public endpoints, by default. Never a URL."
+    },
+    {
+      "name": "s3_region",
+      "label": "S3 region",
+      "type": "string",
+      "default": "us-east-1",
+      "group": "advanced"
+    },
+    {
+      "name": "s3_key_id",
+      "label": "S3 access key id",
+      "type": "string",
+      "group": "advanced",
+      "help": "With its secret. Without both, S3 is read anonymously; the server's own cloud credentials are never used."
+    },
+    {
+      "name": "s3_secret",
+      "label": "S3 secret access key",
+      "type": "string",
+      "secret": true,
+      "group": "advanced"
     }
   ],
   "auth": [

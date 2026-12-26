@@ -1,0 +1,26 @@
+{
+  "duckdb": "v2.0.1",
+  "source": "https://extensions.duckdb.org/v2.0.1/<platform>/<name>.duckdb_extension.gz (gunzipped)",
+  "extensions": {
+    "linux_amd64": {
+      "httpfs": "b66f800b84197768a9cc4d65c293d824c94f37f04b3d640c970d2e79aad8f7b0",
+      "avro": "a6ba0dc733b78f5a7541fa59ed7b72edb6ae205d93e2f471b2935191e51b9e21",
+      "iceberg": "42d781e40bdb23f9c89e9b7218d2bbe17568449fa1cbdae3bf9d9e0f773ef2b0"
+    },
+    "linux_arm64": {
+      "httpfs": "d8bb1c0ecb28ca10c6be7d293f1518875bd1f0054beda8b5ffdde3b4436cbac3",
+      "avro": "be6f927c2bcf25fe4da383bc2e276fcd91a74be8da217704685d5a0910a7b7ed",
+      "iceberg": "91981c5b2091ae22179232643862f6929031b7f911a5aea075d8df1e1c4a3c60"
+    },
+    "osx_arm64": {
+      "httpfs": "883b9f2626acd76c4fbe30aa452101465ad0e46adc1fe26b6c36447743b3ba17",
+      "avro": "f5b1de02e4e934046bb2dd58d25cab3cad9f48883a8dde601686ace8ee6287d1",
+      "iceberg": "12f1176ef4a8f5f67c756167c648bad4f5f5a45784b929560e63a58732fd0bdb"
+    },
+    "windows_amd64": {
+      "httpfs": "2e8e602284d6d0baadab8bed2146fffb2b7c4e693567d077d7eb36b8c692baad",
+      "avro": "a76881841a33f6731897f5c509300012a965341dc572cd7afc3053bb39980e8a",
+      "iceberg": "ebf9ba378920a71aa366cde10e4bd4f080346fa4583379f6ebea67aab6ed2505"
+    }
+  }
+}

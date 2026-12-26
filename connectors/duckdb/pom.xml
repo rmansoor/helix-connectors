@@ -27,4 +27,54 @@
       <version>2.0.1.0</version>
     </dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <!-- CWBA-790: this platform's vetted extensions for the tests, each checked against its SHA-256 pin -->
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>duckdb-extensions-for-tests</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <executable>python3</executable>
+              <arguments>
+                <argument>${project.basedir}/../../scripts/fetch-duckdb-extensions.py</argument>
+                <argument>--platform</argument>
+                <argument>current</argument>
+                <argument>--out</argument>
+                <argument>${project.build.directory}/duckdb-extensions</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <!-- the server's own cloud credentials are all set, and must never be used (S3FallbackTest) -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <environmentVariables>
+            <AWS_ACCESS_KEY_ID>AKIASERVERENV</AWS_ACCESS_KEY_ID>
+            <AWS_SECRET_ACCESS_KEY>server-env-secret</AWS_SECRET_ACCESS_KEY>
+            <AWS_SESSION_TOKEN>server-env-token</AWS_SESSION_TOKEN>
+            <AWS_REGION>eu-west-1</AWS_REGION>
+            <AWS_DEFAULT_REGION>eu-west-2</AWS_DEFAULT_REGION>
+            <AWS_ENDPOINT_URL>http://127.0.0.1:47911</AWS_ENDPOINT_URL>
+            <AWS_EC2_METADATA_SERVICE_ENDPOINT>http://127.0.0.1:47911</AWS_EC2_METADATA_SERVICE_ENDPOINT>
+            <AWS_CONTAINER_CREDENTIALS_FULL_URI>http://127.0.0.1:47911/creds</AWS_CONTAINER_CREDENTIALS_FULL_URI>
+            <AWS_SHARED_CREDENTIALS_FILE>${project.build.testOutputDirectory}/aws-credentials</AWS_SHARED_CREDENTIALS_FILE>
+          </environmentVariables>
+          <systemPropertyVariables>
+            <duckdb.extensions>${project.build.directory}/duckdb-extensions</duckdb.extensions>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>

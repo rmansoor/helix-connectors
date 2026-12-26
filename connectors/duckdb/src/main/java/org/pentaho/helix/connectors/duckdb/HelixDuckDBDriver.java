@@ -10,6 +10,8 @@ import java.sql.Driver;
 import java.sql.DriverPropertyInfo;
 import java.sql.SQLException;
 import java.sql.SQLFeatureNotSupportedException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.function.Function;
@@ -87,8 +89,54 @@ public final class HelixDuckDBDriver implements Driver {
     if ( Files.exists( database, LinkOption.NOFOLLOW_LINKS ) ) {
       insideReally( root, database, "database file" );
     }
-    Connection c = duckdb.connect( PREFIX + database, settings( root, database, info == null ? new Properties() : info ) );
-    return c == null ? null : MaxRows.wrap( c );
+    Properties given = info == null ? new Properties() : info;
+    List<String> extensions = Extensions.chosen( text( given, "extensions" ), config );
+    S3.Settings s3 = S3.settings( given, config );
+    if ( s3 != null && !extensions.contains( "httpfs" ) ) {
+      throw new SQLException( "DuckDB: S3 prefixes need the httpfs extension (Extensions: httpfs)", "22023" );
+    }
+    Properties p = settings( root, database, given );
+    if ( extensions.isEmpty() ) {
+      Connection c = duckdb.connect( PREFIX + database, p );
+      return c == null ? null : MaxRows.wrap( c );
+    }
+    // CWBA-790: the vetted extensions are loaded before the configuration is locked, so the lock moves to the end
+    String platform = Extensions.platform( System.getProperty( "os.name" ), System.getProperty( "os.arch" ) );
+    if ( platform == null ) {
+      throw new SQLException( "DuckDB: there are no vetted extensions for this platform", "0A000" );
+    }
+    Path folder = Extensions.folder( config, platform );
+    List<Path> files = new ArrayList<>();
+    for ( String e : extensions ) {
+      files.add( Extensions.checked( folder, platform, e ) );
+    }
+    List<String> allowed = new ArrayList<>();
+    String filesFolder = p.getProperty( "allowed_directories" );
+    if ( filesFolder != null ) {
+      allowed.add( filesFolder.substring( 2, filesFolder.length() - 2 ).replace( "''", "'" ) );
+    }
+    if ( s3 != null ) {
+      allowed.addAll( s3.prefixes() );
+    }
+    p.remove( "enable_external_access" );
+    p.remove( "lock_configuration" );
+    p.remove( "allowed_directories" );
+    p.setProperty( "allow_persistent_secrets", "false" );
+    Connection c = duckdb.connect( PREFIX + database, p );
+    if ( c == null ) {
+      return null;
+    }
+    try {
+      Setup.run( c, extensions, files, s3, allowed );
+    } catch ( SQLException | RuntimeException e ) {
+      try {
+        c.close();
+      } catch ( SQLException ignored ) {
+        // already failing
+      }
+      throw e;
+    }
+    return MaxRows.wrap( c );
   }
 
   /** The DuckDB settings for a connection: the allowed ones from {@code info}, then the fixed ones. */

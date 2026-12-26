@@ -38,4 +38,55 @@ These are set when the connection opens, and locked (`lock_configuration`), so S
 - **Two connections to one file** must use the same settings: DuckDB shares one database between them and refuses a second set of settings.
 - **Native code.** The driver carries DuckDB's native library for Linux (x86-64, arm64), macOS (arm64) and Windows (x86-64). The descriptor says `"nativeCode": true`: the library can't be unloaded, so the server keeps one copy and reuses it when the connector loads again. A new version of the connector loads alongside, and the old copy goes at the next restart.
 - **Row limits.** DuckDB's driver ignores `setMaxRows`, so the connector enforces it, because Helix's previews and samples rely on it.
-- **Iceberg, Delta and S3** need DuckDB extensions, which this connector doesn't load. They come in a follow-up story.
+- **Delta** needs DuckDB's delta extension, which comes in a follow-up story (CWBA-1060).
+
+## S3 and Iceberg (CWBA-790)
+
+A connection can read and write S3, and Iceberg tables in S3, with DuckDB's **httpfs** and **iceberg** extensions.
+
+| Setting | What |
+|---|---|
+| Extensions | `httpfs`, `iceberg` (comma-separated). Empty: none, as before. |
+| S3 prefixes | The only S3 places the connection's SQL may reach, one per line: `s3://bucket/` or `s3://bucket/path/`. |
+| S3 endpoint | The **name** of one of the administrator's endpoints. `aws` (AWS's public endpoints for the region) by default. |
+| S3 region | Default `us-east-1`. |
+| S3 access key id, S3 secret access key | The connection's own key. Without both, S3 is read anonymously. |
+
+### What the administrator sets
+
+- **The extension package of the server's platform:** `connector-duckdb-extensions-linux_amd64` (or `linux_arm64`,
+  `osx_arm64`, `windows_amd64`), installed with the Plugin Manager. It holds DuckDB's own signed builds of httpfs,
+  avro and iceberg for DuckDB 2.0.1. The connector loads a file only when its SHA-256 is the one pinned in the
+  connector (`extensions.json`); DuckDB checks its signature too. Nothing is ever downloaded at run time.
+- **The extensions allowed:** `-Dhelix.duckdb.extensions=httpfs` allows S3 without Iceberg (default: both).
+- **The S3 endpoints:** `-Dhelix.duckdb.s3Endpoints=aws,minio=http://localhost:9000,r2=https://<account>.r2.cloudflarestorage.com`.
+  Each is `name=https://host[:port]`, nothing else. Plain http is allowed only for `localhost`, `127.0.0.1` and `::1`,
+  and only when such an entry is in the list. Without the property, only `aws` is allowed. A connection names an
+  endpoint and never gives a URL, because an endpoint is a network target.
+
+### What a connection can't do
+
+The connection is set up before any of its SQL runs, then locked:
+1. The vetted extensions are loaded.
+2. DuckDB's S3 key, secret and session token are **blanked** for the whole database (`SET GLOBAL`). httpfs would
+   otherwise take them from the server's `AWS_*` variables.
+3. The endpoint and region are set. With the connection's key, a temporary secret is made for each prefix, with an
+   empty session token. Persistent secrets are off.
+4. `allowed_directories` is set to the files folder and the S3 prefixes only. `allowed_paths` and `ca_cert_file` are
+   set to the system's CA bundle, so TLS works.
+5. External access is turned off, then the configuration is locked.
+
+So:
+- **Never the server's credentials.** These are never used: the `AWS_*` variables, `~/.aws`, instance and container
+  metadata, IAM roles, and the `credential_chain` provider (that's in DuckDB's `aws` extension, which isn't bundled
+  and can't be loaded). Without the connection's key, requests are anonymous. `DuckDBExtensionsTest` runs with all of
+  them set, and with a fake metadata server, and checks that none is used and no session token is sent.
+- **Only the prefixes.** Refused: other buckets, a prefix's siblings, `..`, `http(s)://` URLs (the metadata address
+  among them), `gcs://`, local files outside the files folder, `ATTACH`, `COPY` or `iceberg_scan` elsewhere, and
+  Iceberg REST, Glue and S3 Tables catalogs.
+- **No secrets from SQL.** `CREATE`, `ALTER` and `DROP SECRET` are refused before DuckDB sees them (`SecretGuard`,
+  which reads strings, quoted names, dollar quotes and nested comments as DuckDB does). `duckdb_secrets()` shows the
+  connection's secret redacted.
+- **No other extension**, and no `INSTALL`, `LOAD` or `SET` after the lock.
+- **Two connections to one file** in one server must have the same extensions, places and S3 key. A second one with
+  others is refused.
