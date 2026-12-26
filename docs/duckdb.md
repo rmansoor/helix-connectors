@@ -48,7 +48,7 @@ A connection can read and write S3, and Iceberg tables in S3, with DuckDB's **ht
 |---|---|
 | Extensions | `httpfs`, `iceberg` (comma-separated). Empty: none, as before. |
 | S3 prefixes | The only S3 places the connection's SQL may reach, one per line: `s3://bucket/` or `s3://bucket/path/`. |
-| S3 endpoint | The **name** of one of the administrator's endpoints. `aws` (AWS's public endpoints for the region) by default. |
+| S3 endpoint | One of the administrator's endpoints, picked from a list of their names (a `server-choice`, CWBA-1061). `aws` (AWS's public endpoints for the region) by default. The form never shows their URLs. |
 | S3 region | Default `us-east-1`. |
 | S3 access key id, S3 secret access key | The connection's own key. Without both, S3 is read anonymously. |
 
