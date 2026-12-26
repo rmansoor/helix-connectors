@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-790: the optional DuckDB extension packages, one per platform (connector-duckdb-extensions-<platform>, "_" written "-").
+       scripts/assemble-duckdb-extensions.py lays them out from the duckdb connector's SHA-256 pins; the tests check
+       and package them, and read an Iceberg table on MinIO when CI gives one. No code of its own. -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>helix-connectors</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../pom.xml</relativePath>
+  </parent>
+  <artifactId>duckdb-extensions</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix: DuckDB extension packages</name>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
+    <!-- all four by default; -Dduckdb.platforms=linux_amd64 for one -->
+    <duckdb.platforms>linux_amd64,linux_arm64,osx_arm64,windows_amd64</duckdb.platforms>
+    <packages.version>0.1.0</packages.version>
+  </properties>
+
+  <repositories>
+    <repository>
+      <id>github-packages</id>
+      <url>https://maven.pkg.github.com/rmansoor/helix-plugin-core</url>
+      <releases><enabled>true</enabled></releases>
+      <snapshots><enabled>true</enabled></snapshots>
+    </repository>
+  </repositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.pentaho.helix.connectors</groupId>
+      <artifactId>connector-duckdb</artifactId>
+      <version>0.1.1-SNAPSHOT</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.10.2</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>assemble</id>
+            <phase>generate-test-resources</phase>
+            <goals>
+              <goal>exec</goal>
+            </goals>
+            <configuration>
+              <executable>python3</executable>
+              <arguments>
+                <argument>${project.basedir}/../../scripts/assemble-duckdb-extensions.py</argument>
+                <argument>--version</argument>
+                <argument>${packages.version}</argument>
+                <argument>--out</argument>
+                <argument>${project.build.directory}/packages</argument>
+                <argument>--platforms</argument>
+                <argument>${duckdb.platforms}</argument>
+              </arguments>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+        <configuration>
+          <systemPropertyVariables>
+            <packages.dir>${project.build.directory}/packages</packages.dir>
+            <packages.out>${project.build.directory}/hpk</packages.out>
+            <packages.version>${packages.version}</packages.version>
+            <pins>${project.basedir}/../../connectors/duckdb/src/main/resources/org/pentaho/helix/connectors/duckdb/extensions.json</pins>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

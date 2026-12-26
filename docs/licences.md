@@ -60,3 +60,5 @@ A part that is a jar of its own in `lib/` (not shaded) also needs `licence.extra
 The "curl" licence (MIT-style, OSI-approved) counts as permissive, like zlib and BSL-1.0. It's in DuckDB's httpfs
 extension (curl 8.21.0), which ships in the optional DuckDB extension packages with its text.
 
+The parts of those packages and their licences are listed in `extensions/duckdb/licenses/README.md`. Two are
+waiting for a call: liblzma (0BSD) and bzip2 (bzip2-1.0.6), both permissive but not on the list by name.

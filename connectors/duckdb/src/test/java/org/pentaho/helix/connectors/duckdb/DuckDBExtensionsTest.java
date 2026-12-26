@@ -233,7 +233,7 @@ class DuckDBExtensionsTest {
     assertTrue( e.getMessage().contains( "isn't the vetted build" ), e.getMessage() );
     Files.delete( bad.resolve( "httpfs.duckdb_extension" ) );
     e = assertThrows( SQLException.class, () -> open( "e.duckdb", "extensions", "httpfs" ) );
-    assertTrue( e.getMessage().contains( "Install the package " + Extensions.PACKAGE + platform ), e.getMessage() );
+    assertTrue( e.getMessage().contains( "Install the package connector-duckdb-extensions-" + platform.replace( '_', '-' ) ), e.getMessage() );
   }
 
   @Test
@@ -300,6 +300,23 @@ class DuckDBExtensionsTest {
       SQLException e = assertThrows( SQLException.class, () -> open( "h.duckdb", "extensions", "httpfs", "s3_prefixes",
         "s3://bucket/other/", "s3_endpoint", "fake" ) );
       assertTrue( e.getMessage().contains( "same settings" ), e.getMessage() );
+    }
+  }
+
+  /** The server's settings are read as documented: -Dhelix.duckdb.* system properties, HELIX_DUCKDB_ROOT from the environment. */
+  @Test
+  void theServersSettingsAreSystemProperties() {
+    String before = System.getProperty( S3.ENDPOINTS_PROPERTY );
+    try {
+      System.setProperty( S3.ENDPOINTS_PROPERTY, "minio=http://localhost:9000" );
+      assertEquals( "minio=http://localhost:9000", HelixDuckDBDriver.fromSystem( S3.ENDPOINTS_PROPERTY ) );
+      assertEquals( System.getenv( "PATH" ), HelixDuckDBDriver.fromSystem( "PATH" ) );
+    } finally {
+      if ( before == null ) {
+        System.clearProperty( S3.ENDPOINTS_PROPERTY );
+      } else {
+        System.setProperty( S3.ENDPOINTS_PROPERTY, before );
+      }
     }
   }
 

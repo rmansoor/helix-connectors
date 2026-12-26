@@ -67,7 +67,7 @@
       "label": "Extensions",
       "type": "string",
       "group": "advanced",
-      "help": "Optional: httpfs (S3) and iceberg, comma-separated. They come from the optional package connector-duckdb-extensions-<platform> (DuckDB's signed builds, pinned by SHA-256) and load before the connection is locked. The administrator can allow fewer with -Dhelix.duckdb.extensions."
+      "help": "Optional: httpfs (S3) and iceberg, comma-separated. They come from the optional package connector-duckdb-extensions-<platform>, for example connector-duckdb-extensions-linux-amd64 (DuckDB's signed builds, pinned by SHA-256) and load before the connection is locked. The administrator can allow fewer with -Dhelix.duckdb.extensions."
     },
     {
       "name": "s3_prefixes",

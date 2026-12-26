@@ -54,8 +54,8 @@ A connection can read and write S3, and Iceberg tables in S3, with DuckDB's **ht
 
 ### What the administrator sets
 
-- **The extension package of the server's platform:** `connector-duckdb-extensions-linux_amd64` (or `linux_arm64`,
-  `osx_arm64`, `windows_amd64`), installed with the Plugin Manager. It holds DuckDB's own signed builds of httpfs,
+- **The extension package of the server's platform:** `connector-duckdb-extensions-linux-amd64` (or `-linux-arm64`,
+  `-osx-arm64`, `-windows-amd64`), installed with the Plugin Manager. It holds DuckDB's own signed builds of httpfs,
   avro and iceberg for DuckDB 2.0.1. The connector loads a file only when its SHA-256 is the one pinned in the
   connector (`extensions.json`); DuckDB checks its signature too. Nothing is ever downloaded at run time.
 - **The extensions allowed:** `-Dhelix.duckdb.extensions=httpfs` allows S3 without Iceberg (default: both).
@@ -88,8 +88,26 @@ So:
   which reads strings, quoted names, dollar quotes and nested comments as DuckDB does). `duckdb_secrets()` shows the
   connection's secret redacted.
 - **No Iceberg catalogs.** With the iceberg extension, every `ATTACH` is refused. iceberg's REST, Glue and S3 Tables
-  catalogs go through its own AWS SDK (aws-sdk-cpp), outside DuckDB's allowed places. Read Iceberg tables with
-  `iceberg_scan('s3://<prefix>/<table>')`, which DuckDB keeps inside the prefixes.
+  catalogs go through the extension's own clients (its vcpkg manifest lists aws-sdk-cpp), outside DuckDB's
+  allowed places. Read Iceberg tables with
+  `iceberg_scan('s3://<prefix>/<table>')`, or the table's metadata file when it has no `version-hint.text`
+  (`iceberg_scan('s3://<prefix>/<table>/metadata/<n>.metadata.json')`), which DuckDB keeps inside the prefixes.
 - **No other extension**, and no `INSTALL`, `LOAD` or `SET` after the lock.
 - **Two connections to one file** in one server must have the same extensions, places and S3 key. A second one with
   others is refused.
+
+### The extension packages (`extensions/duckdb`)
+
+`scripts/assemble-duckdb-extensions.py` lays out one package per platform from the pins in `extensions.json`, with
+the licence text of every part (`extensions/duckdb/licenses/README.md` lists them). `ExtensionPackagesTest` checks
+that each holds exactly the pinned files and every text, and writes its `.hpk`; `IcebergOnMinioTest` reads an Iceberg
+table on MinIO with this platform's package, and shows a table outside the connection's prefix is refused.
+
+```
+scripts/iceberg-minio.sh start && eval "$(scripts/iceberg-minio.sh env)"
+mvn -pl extensions/duckdb -am verify -Dduckdb.platforms=osx_arm64   # default: all four platforms
+scripts/iceberg-minio.sh stop
+```
+
+CI (job `duckdb-extensions`) builds all four, runs the MinIO test on linux_amd64, and keeps the `.hpk` files as
+artifacts. Nothing is released from there.
