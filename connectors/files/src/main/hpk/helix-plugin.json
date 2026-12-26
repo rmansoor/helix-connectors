@@ -1,0 +1,18 @@
+{
+  "manifestVersion": 1,
+  "id": "connector-files",
+  "name": "Files in cloud storage connector",
+  "description": "Folders of CSV, JSON lines, Parquet or Avro files in a VFS connection (S3, ADLS, GCS) as tables, read and written. It brings parquet-java (without Hadoop), Avro and Jackson; the storage is the server's VFS connection.",
+  "version": "0.1.0",
+  "vendor": "Helix",
+  "kind": "server",
+  "license": "none",
+  "requires": {
+    "helix": ">=1.0.0-0 <2.0.0"
+  },
+  "provides": {
+    "connectors": [
+      "files"
+    ]
+  }
+}

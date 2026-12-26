@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <!-- CWBA-652: folders of CSV, JSON lines, Parquet and Avro files in a VFS connection as tables. The storage is the
+       server's (ConnectorFiles, helix-plugin-core 0.2.0); this connector holds no cloud client and no credential.
+       Parquet without any Hadoop jar and without native code (the reviewer's decision of 2026-12-26). -->
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.pentaho.helix.connectors</groupId>
+    <artifactId>connector-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <relativePath>../../connector-parent/pom.xml</relativePath>
+  </parent>
+  <artifactId>connector-files</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <name>Helix connector: files in cloud storage</name>
+
+  <properties>
+    <connector.id>files</connector.id>
+    <!-- ConnectorFiles and the vfs-connection property type are in helix-plugin-core 0.2.0 -->
+    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
+    <parquet.version>1.18.2</parquet.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.parquet</groupId>
+      <artifactId>parquet-hadoop</artifactId>
+      <version>${parquet.version}</version>
+      <exclusions>
+        <!-- JNI codecs (the connector couldn't be unloaded): Snappy, Zstd and LZ4 come from aircompressor -->
+        <exclusion><groupId>org.xerial.snappy</groupId><artifactId>snappy-java</artifactId></exclusion>
+        <exclusion><groupId>com.github.luben</groupId><artifactId>zstd-jni</artifactId></exclusion>
+        <exclusion><groupId>commons-pool</groupId><artifactId>commons-pool</artifactId></exclusion>
+        <!-- CDDL or GPL-2.0+CE; not needed (as in connector-spanner) -->
+        <exclusion><groupId>javax.annotation</groupId><artifactId>javax.annotation-api</artifactId></exclusion>
+      </exclusions>
+    </dependency>
+    <dependency>
+      <!-- compile only: parquet-hadoop's builders name Hadoop types in overloads. Never at runtime or in lib/; the
+           test NoHadoopTest proves nothing loads a Hadoop class -->
+      <groupId>org.apache.hadoop</groupId>
+      <artifactId>hadoop-client-api</artifactId>
+      <version>3.5.0</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.avro</groupId>
+      <artifactId>avro</artifactId>
+      <version>1.12.2</version>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.18.13</version>
+    </dependency>
+    <dependency>
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <dependency>
+      <!-- the kit of 0.2.0 (LocalFiles, the files() hook), over connector-kit-support's 0.1.0 one -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>connector-testkit</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+</project>

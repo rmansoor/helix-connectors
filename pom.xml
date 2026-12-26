@@ -37,5 +37,6 @@
     <module>connectors/sqlite</module>
     <module>connectors/pinot</module>
     <module>connectors/rest</module>
+    <module>connectors/files</module>
   </modules>
 </project>
