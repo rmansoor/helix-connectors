@@ -200,6 +200,12 @@ jobs:
           # a signed package must verify against the production public key, with allow-unsigned off
           if [ "$SIGNED" = true ]; then extra=("-Dhelix.connector.trustedKeys=$PWD/signing/trusted-keys.json"); fi
           mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK" "${extra[@]}"
+      # CWBA-1106: a release with no kit test run fails, and a signed one must have had its signature checked
+      - name: The kit ran
+        env:
+          ID: ${{ inputs.connector }}
+          SIGNED: ${{ steps.signing.outputs.sign }}
+        run: python3 scripts/check-kit-ran.py "$ID" $([ "$SIGNED" = true ] && echo --signed)
       - name: Keep the dry run's package
         if: ${{ inputs.dry-run }}
         uses: actions/upload-artifact@v4
