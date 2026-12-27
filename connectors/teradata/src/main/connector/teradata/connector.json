@@ -1,0 +1,139 @@
+{
+  "descriptorVersion": 1,
+  "id": "teradata",
+  "name": "Teradata",
+  "description": "Teradata Vantage 17.10 and later, including VantageCloud and ClearScape Analytics. Uses the Teradata JDBC driver, which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.teradata.jdbc.TeraDriver",
+    "urlTemplate": "jdbc:teradata://{host}/DATABASE={database},DBS_PORT={port}",
+    "urlPrefixes": [
+      "jdbc:teradata:"
+    ],
+    "kettleType": "TERADATA",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "terajdbc-*.jar",
+      "terajdbc.jar",
+      "terajdbc4.jar"
+    ],
+    "accepted": {
+      "versions": ">=17.20.0 <21.0.0"
+    },
+    "name": "Teradata JDBC driver",
+    "className": "com.teradata.jdbc.TeraDriver",
+    "licence": "LicenseRef-Teradata-Generic-Download-License",
+    "licenceUrl": "https://downloads.teradata.com/download/license/generic-download-license",
+    "downloadUrl": "https://downloads.teradata.com/download/connectivity/jdbc-driver"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 1025,
+      "help": "1025 unless your database listens elsewhere.",
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "LOGMECH",
+      "label": "Sign-in method",
+      "type": "enum",
+      "values": [
+        "TD2",
+        "LDAP"
+      ],
+      "default": "TD2",
+      "help": "TD2: a Teradata database user. LDAP: a directory user.",
+      "group": "auth"
+    },
+    {
+      "name": "SSLMODE",
+      "label": "TLS",
+      "type": "enum",
+      "values": [
+        "DISABLE",
+        "ALLOW",
+        "PREFER",
+        "REQUIRE",
+        "VERIFY-CA",
+        "VERIFY-FULL"
+      ],
+      "default": "REQUIRE",
+      "help": "VERIFY-FULL checks the server certificate and name; use it for databases outside your own network. Needs TLS on the database (Vantage 17.10 and later).",
+      "group": "advanced"
+    },
+    {
+      "name": "ENCRYPTDATA",
+      "label": "Encrypt data",
+      "type": "enum",
+      "values": [
+        "ON",
+        "OFF"
+      ],
+      "default": "ON",
+      "help": "Encrypts the data when TLS is not used.",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

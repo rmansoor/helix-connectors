@@ -1,0 +1,113 @@
+{
+  "descriptorVersion": 1,
+  "id": "db2",
+  "name": "IBM Db2",
+  "description": "IBM Db2 for Linux, UNIX and Windows 11.5 and later, and Db2 on Cloud. Uses the IBM Data Server Driver for JDBC (jcc), which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.ibm.db2.jcc.DB2Driver",
+    "urlTemplate": "jdbc:db2://{host}:{port}/{database}",
+    "urlPrefixes": [
+      "jdbc:db2:"
+    ],
+    "kettleType": "DB2",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1 FROM SYSIBM.SYSDUMMY1"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "jcc-*.jar",
+      "db2jcc4.jar"
+    ],
+    "accepted": {
+      "versions": ">=11.5.0 <13.0.0"
+    },
+    "name": "IBM Data Server Driver for JDBC (jcc)",
+    "className": "com.ibm.db2.jcc.DB2Driver",
+    "licence": "LicenseRef-IBM-IPLA",
+    "licenceUrl": "https://www.ibm.com/support/customer/csol/terms/?ref=L-HJHH-A2W6TH-01-06-2026-zz-en",
+    "downloadUrl": "https://www.ibm.com/support/pages/db2-jdbc-driver-versions-and-downloads"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 50001,
+      "help": "The server's TLS port (often 50001). Without TLS, Db2 listens on 50000 by default.",
+      "group": "basic"
+    },
+    {
+      "name": "database",
+      "label": "Database",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "sslConnection",
+      "label": "TLS",
+      "type": "bool",
+      "default": true,
+      "help": "Needs the server's TLS port. Turn off only on your own network.",
+      "group": "advanced"
+    },
+    {
+      "name": "currentSchema",
+      "label": "Default schema",
+      "type": "string",
+      "help": "Empty: the user's own schema.",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}
