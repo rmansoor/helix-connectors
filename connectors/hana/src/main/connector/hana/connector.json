@@ -22,7 +22,7 @@
       "ngdbc.jar"
     ],
     "accepted": {
-      "versions": ">=2.17.0 <3.0.0"
+      "versions": ">=2.30.0 <3.0.0"
     },
     "name": "SAP HANA JDBC driver (ngdbc)",
     "className": "com.sap.db.jdbc.Driver",

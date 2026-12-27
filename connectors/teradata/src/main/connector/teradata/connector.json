@@ -23,7 +23,11 @@
       "terajdbc4.jar"
     ],
     "accepted": {
-      "versions": ">=17.20.0 <21.0.0"
+      "sha256": [
+        "e3264b00355f8e4030f21459e9ef635582b2dd91ddf62e0c5cb0f7fbe6873544",
+        "156f0634c0cbf4020a346ccdbd8cd54891a86e3a766282dfc840b4a55ab70bde",
+        "6621b83b46497a47b41ac3acb4cff07703cffae176e87ddf6274b52ce1798bf2"
+      ]
     },
     "name": "Teradata JDBC driver",
     "className": "com.teradata.jdbc.TeraDriver",

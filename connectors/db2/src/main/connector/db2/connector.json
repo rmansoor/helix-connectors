@@ -22,7 +22,11 @@
       "db2jcc4.jar"
     ],
     "accepted": {
-      "versions": ">=11.5.0 <13.0.0"
+      "sha256": [
+        "6380b30ba7ce3262c775720066dbd2a3abc14dd0212619068e589866894029c7",
+        "9864979950be6550d63d4ceb6e3defa159e850f5f70d35c3dc44b4403606c0b3",
+        "04150111a29370247d162c3f05b8e938bf1314f19a63ad9a5302d88dd478e8e8"
+      ]
     },
     "name": "IBM Data Server Driver for JDBC (jcc)",
     "className": "com.ibm.db2.jcc.DB2Driver",
