@@ -180,10 +180,10 @@ public class PackageConformanceIT {
     registry = load();
     Set<String> waiting = new HashSet<>();
     registry.waiting().forEach( w -> waiting.add( w.descriptor().id() ) );
-    assertEquals( List.of(), registry.problems().stream()
-      .filter( p -> p.connectorId().equals( id ) || !waiting.contains( p.connectorId() ) ).toList(),
+    // a connector whose driver the customer installs (CWBA-772) waits for it, and the registry lists that as its
+    // problem; no driver is supplied here, so that is expected (the module's own kit test supplies it)
+    assertEquals( List.of(), registry.problems().stream().filter( p -> !waiting.contains( p.connectorId() ) ).toList(),
       "the registry left connectors out" );
-    // a connector whose driver the customer installs (CWBA-772) waits for it: nothing of its own to load here
     assumeTrue( !waiting.contains( id ), id + " waits for a driver the customer installs" );
     ConnectorRegistry.Connector connector = registry.connector( id ).orElseThrow( () -> new AssertionError(
       "the registry didn't load " + id + ": " + registry.problems() ) );
