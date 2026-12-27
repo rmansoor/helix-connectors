@@ -1,0 +1,121 @@
+{
+  "descriptorVersion": 1,
+  "id": "hana",
+  "name": "SAP HANA",
+  "description": "SAP HANA Cloud and SAP HANA 2.0 (on-premise, including multitenant systems). Uses the SAP HANA JDBC driver (ngdbc), which you install.",
+  "category": "database",
+  "kind": "jdbc",
+  "jdbc": {
+    "driverClass": "com.sap.db.jdbc.Driver",
+    "urlTemplate": "jdbc:sap://{host}:{port}/",
+    "urlPrefixes": [
+      "jdbc:sap:"
+    ],
+    "kettleType": "GENERIC",
+    "platformDialect": "GENERIC",
+    "validationQuery": "SELECT 1 FROM DUMMY"
+  },
+  "driver": {
+    "source": "customer",
+    "files": [
+      "ngdbc-*.jar",
+      "ngdbc.jar"
+    ],
+    "accepted": {
+      "versions": ">=2.30.0 <3.0.0"
+    },
+    "name": "SAP HANA JDBC driver (ngdbc)",
+    "className": "com.sap.db.jdbc.Driver",
+    "licence": "LicenseRef-SAP-Developer-License-Agreement",
+    "licenceUrl": "https://tools.hana.ondemand.com/developer-license-3_2.txt",
+    "downloadUrl": "https://tools.hana.ondemand.com/#hanatools"
+  },
+  "properties": [
+    {
+      "name": "host",
+      "label": "Host",
+      "type": "string",
+      "required": true,
+      "group": "basic"
+    },
+    {
+      "name": "port",
+      "label": "Port",
+      "type": "int",
+      "required": true,
+      "default": 443,
+      "help": "443 for SAP HANA Cloud. On-premise: 3<instance>13 for the system database, 3<instance>15 for a tenant (for example 30015).",
+      "group": "basic"
+    },
+    {
+      "name": "user",
+      "label": "User",
+      "type": "string",
+      "required": true,
+      "group": "auth"
+    },
+    {
+      "name": "password",
+      "label": "Password",
+      "type": "string",
+      "secret": true,
+      "group": "auth"
+    },
+    {
+      "name": "databaseName",
+      "label": "Tenant database",
+      "type": "string",
+      "help": "On-premise multitenant systems only: the tenant to connect to through the system database port. Empty for SAP HANA Cloud.",
+      "group": "advanced"
+    },
+    {
+      "name": "encrypt",
+      "label": "Encrypt (TLS)",
+      "type": "bool",
+      "default": true,
+      "help": "Required by SAP HANA Cloud.",
+      "group": "advanced"
+    },
+    {
+      "name": "validateCertificate",
+      "label": "Check the server certificate",
+      "type": "bool",
+      "default": true,
+      "help": "Turn off only for a test server with a self-signed certificate.",
+      "group": "advanced"
+    },
+    {
+      "name": "currentSchema",
+      "label": "Default schema",
+      "type": "string",
+      "help": "Empty: the user's own schema.",
+      "group": "advanced"
+    }
+  ],
+  "auth": [
+    {
+      "id": "password",
+      "label": "User and password",
+      "properties": [
+        "user",
+        "password"
+      ]
+    }
+  ],
+  "capabilities": [
+    "read",
+    "write",
+    "replace",
+    "browse",
+    "sql",
+    "test",
+    "transactions",
+    "pushdown"
+  ],
+  "limits": {
+    "connectTimeoutSeconds": 15,
+    "queryTimeoutSeconds": 3600,
+    "fetchSize": 1000,
+    "maxPoolSize": 20
+  }
+}

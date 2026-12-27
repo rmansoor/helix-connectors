@@ -39,6 +39,9 @@
     <module>connectors/rest</module>
     <module>connectors/files</module>
     <module>connectors/elasticsearch</module>
+    <module>connectors/hana</module>
+    <module>connectors/db2</module>
+    <module>connectors/teradata</module>
     <module>extensions/duckdb</module>
   </modules>
 </project>
