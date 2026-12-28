@@ -6,7 +6,7 @@
   "category": "warehouse",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.postgresql.Driver",
+    "driverClass": "org.pentaho.helix.connectors.postgresql.HelixPostgresDriver",
     "urlTemplate": "jdbc:postgresql://{host}:{port}/{database}",
     "urlPrefixes": [
       "jdbc:postgresql:"

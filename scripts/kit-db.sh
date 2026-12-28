@@ -5,7 +5,8 @@
 #   scripts/kit-db.sh postgres start     # then: eval "$(scripts/kit-db.sh postgres env)"
 #   scripts/kit-db.sh postgres stop
 #
-# Databases: postgres, sqlserver, clickhouse, mysql, bigquery (Google's API, from the MIT-licensed goccy emulator;
+# Databases: postgres, cockroachdb (a single CockroachDB node, KIT_CRDB_VERSION or 26.2.12, a release whose parser
+# rejects OPERATOR(pg_catalog.~~), with its own CA and password sign-in for the user kit, no TLS on the SQL port), sqlserver, clickhouse, mysql, bigquery (Google's API, from the MIT-licensed goccy emulator;
 # no sign-in, so its KIT_DB_PASSWORD is unused), trino (Trino over HTTPS with password sign-in, its catalog "kit" on a
 # PostgreSQL next to it; KIT_DB_CA is its self-signed certificate), spanner (Google's Apache-2.0 Cloud Spanner emulator,
 # gRPC on KIT_DB_PORT, no sign-in; KIT_DB_USER is the project, instance kit-instance, KIT_DB_NAME the database),
@@ -23,6 +24,7 @@ base=${KIT_DB_PORT_BASE:-0}
 
 case "$db" in
   postgres)   image=postgres:16; port=$((15432 + base)); inner=5432 ;;
+  cockroachdb) image=cockroachdb/cockroach:v${KIT_CRDB_VERSION:-26.2.12}; port=$((16257 + base)); inner=26257 ;;
   sqlserver)  image=mcr.microsoft.com/mssql/server:2022-latest; port=$((11433 + base)); inner=1433 ;;
   clickhouse) image=clickhouse/clickhouse-server:25.8; port=$((18123 + base)); inner=8123 ;;
   mysql)      image=mysql:8.4; port=$((13306 + base)); inner=3306 ;;
@@ -41,6 +43,9 @@ esac
 ready() {
   case "$db" in
     postgres) docker exec "$name" pg_isready -U kit -d kit >/dev/null 2>&1 ;;
+    cockroachdb) docker exec "$name" ./cockroach sql --certs-dir=/certs -e \
+                   "CREATE DATABASE IF NOT EXISTS kit; CREATE USER IF NOT EXISTS kit WITH PASSWORD '$KIT_DB_PASSWORD'; GRANT admin TO kit" \
+                   >/dev/null 2>&1 ;;
     sqlserver) docker exec "$name" /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$KIT_DB_PASSWORD" \
                  -Q "IF DB_ID('kit') IS NULL CREATE DATABASE kit" >/dev/null 2>&1 ;;
     clickhouse) curl -sf "http://127.0.0.1:$port/ping" >/dev/null ;;
@@ -94,6 +99,16 @@ case "$cmd" in
       postgres)
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e POSTGRES_DB=kit -e POSTGRES_USER=kit \
           -e POSTGRES_PASSWORD="$pw" "$image" >/dev/null ;;
+      cockroachdb)
+        # a single node with a throwaway CA and node certificate, on 127.0.0.1 only. --accept-sql-without-tls lets
+        # the user kit sign in with its password over plain TCP, as the kit's other databases do; ready() makes the
+        # database and the user kit.
+        docker run -d --name "$name" -p "127.0.0.1:$port:$inner" --entrypoint sh "$image" -c 'set -e; mkdir -p /certs
+          ./cockroach cert create-ca --certs-dir=/certs --ca-key=/certs/ca.key
+          ./cockroach cert create-node localhost 127.0.0.1 "$(hostname)" --certs-dir=/certs --ca-key=/certs/ca.key
+          ./cockroach cert create-client root --certs-dir=/certs --ca-key=/certs/ca.key
+          exec ./cockroach start-single-node --certs-dir=/certs --accept-sql-without-tls --listen-addr=0.0.0.0' \
+          >/dev/null ;;
       sqlserver)
         user=sa
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$pw" \
@@ -190,8 +205,8 @@ CFG
         docker run -d --name "$name" -p "127.0.0.1:$port:$inner" -p "127.0.0.1:$rest:9020" "$image" >/dev/null ;;
     esac
     umask 077
-    printf 'KIT_DB_HOST=127.0.0.1\nKIT_DB_PORT=%s\nKIT_DB_NAME=kit\nKIT_DB_USER=%s\nKIT_DB_PASSWORD=%s\n' \
-      "$port" "$user" "$pw" > "$envf"
+    printf 'KIT_DB_KIND=%s\nKIT_DB_HOST=127.0.0.1\nKIT_DB_PORT=%s\nKIT_DB_NAME=kit\nKIT_DB_USER=%s\nKIT_DB_PASSWORD=%s\n' \
+      "$db" "$port" "$user" "$pw" > "$envf"
     [ "$db" = trino ] && printf 'KIT_DB_CA=%s\n' "$state/trino/cert.pem" >> "$envf"
     [ "$db" = opensearch ] && printf 'KIT_DB_CA=%s\n' "$state/opensearch-ca.pem" >> "$envf"
     [ "$db" = pinot ] && printf 'KIT_DB_BROKER_PORT=%s\n' "$broker" >> "$envf"
