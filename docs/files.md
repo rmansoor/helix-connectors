@@ -6,7 +6,7 @@ connections** (Amazon S3, Azure Data Lake Storage, Google Cloud Storage; Adminis
 and its credentials stay in the VFS connection: this connector holds no cloud client and no credential.
 
 It works for datasets, previews, models, reports and dashboards, and in pipelines through **Connector input** and
-**Connector output**, on the Helix server. On Tray and Carte workers a files connection isn't available in Helix 1.1
+**Connector output**, on the Helix server. On Tray and Carte workers a files connection isn't available yet
 (CWBA-1059).
 
 ## A connection
