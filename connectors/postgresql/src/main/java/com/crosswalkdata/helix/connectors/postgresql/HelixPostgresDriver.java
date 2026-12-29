@@ -1,4 +1,4 @@
-package org.pentaho.helix.connectors.postgresql;
+package com.crosswalkdata.helix.connectors.postgresql;
 
 import java.sql.Connection;
 import java.sql.Driver;

@@ -1,4 +1,4 @@
-package org.pentaho.helix.connectors.postgresql;
+package com.crosswalkdata.helix.connectors.postgresql;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.InvocationTargetException;

@@ -1,4 +1,4 @@
-package org.pentaho.helix.connectors.postgresql;
+package com.crosswalkdata.helix.connectors.postgresql;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;

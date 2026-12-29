@@ -6,7 +6,7 @@
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.postgresql.HelixPostgresDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.postgresql.HelixPostgresDriver",
     "urlTemplate": "jdbc:postgresql://{host}:{port}/{database}",
     "urlPrefixes": [
       "jdbc:postgresql:"
