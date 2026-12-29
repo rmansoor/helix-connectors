@@ -32,6 +32,14 @@ With the security plugin, the user needs a role like this one (checked against O
 }
 ```
 
+### Amazon OpenSearch Service
+
+Sign in as an internal user of the domain's fine-grained access control (HTTP basic), with a role like the one
+above. The domain counts every request without valid credentials as a failed sign-in and, after about ten, refuses
+that user, the right password included, for several minutes (CWBA-1265); the connector sends the credentials on
+every request, so it adds none. AWS SigV4 (IAM) sign-in isn't available: the wrapper refuses it (below), so a domain
+whose only users are IAM roles can't be used.
+
 Tables are the cluster's indexes, with no schema (the driver reports the cluster name as the catalog). Hidden system
 indexes such as `.opendistro_security` are listed when the user's index patterns match them, so give the role
 narrow patterns.
@@ -41,6 +49,11 @@ narrow patterns.
 - Builds the URL itself: `https://` (or `http://` with TLS off), host, port and an optional path. A URL with a scheme,
   user info or `?settings` is refused.
 - Passes only user, password, fetch size and request compression on. Sign-in is basic or none.
+- Sends the credentials on every request (CWBA-1265). The driver's own transport gives them to Apache HttpClient,
+  which sends each request without them first and repeats it after the 401 challenge; the security plugin counts each
+  401 as a failed sign-in. The driver connects through `PreemptiveAuthDriver` instead, whose
+  `PreemptiveBasicAuthTransport` is the driver's transport with an `Authorization: Basic` header (UTF-8, as the
+  security plugin decodes it; HttpClient's retry used ISO-8859-1, so a password beyond ASCII never signed in).
 - Refuses:
   - AWS SigV4 sign-in (`auth`, `region`, `awsCredentialsProvider`): it would sign with the Helix server's own AWS
     identity, and the AWS SDK isn't in the package;
@@ -54,7 +67,7 @@ narrow patterns.
   `org.apache.http.wire`, and the JDK's HttpURLConnection. A log level set for troubleshooting must never write the
   Authorization header. Platform-wide guard: CWBA-791.
 - Checks that the cluster answers first, within the timeout, unless a proxy is set for it: a TCP connection, then a
-  TLS handshake (or an HTTP answer with TLS off). The driver's HTTP client has no time limit until the first answer, so
+  TLS handshake (or, with TLS off, an answer to a `HEAD /` that carries the connection's credentials). The driver's HTTP client has no time limit until the first answer, so
   a host that takes the connection and never answers would keep a connection check waiting.
 - Sets the driver's shared Jackson mapper to a bounded buffer pool. Jackson's default keeps buffers per thread, which
   would hold the connector's class loader in every server thread that ran a query after an unload.
@@ -82,7 +95,10 @@ commons-codec and commons-logging, each with its licence and NOTICE in `licenses
 ## Tests
 
 - `HelixOpenSearchDriverTest`: what the wrapper refuses and passes on, the trust store's lifetime and permissions, a
-  silent server timing out, a closed port failing at once.
+  silent server timing out (with TLS and without), a closed port failing at once, the plain-HTTP check signing in.
+- `NoUnauthenticatedRequestsTest`: the connector's own driver, OpenSearch's included, against a stand-in server
+  that answers like the security plugin (401 without valid credentials): three connections of three queries each
+  send no request without credentials, a non-ASCII password signs in, and no sign-in sends none.
 - `AdaptedTest`: date text, missing values, row limits.
 - `OpenSearchConformanceIT`: the conformance kit on CI against OpenSearch 2.19.4 with its security plugin
   (`scripts/kit-db.sh opensearch`): HTTPS with the demo certificates, whose CA is passed as `caCertificate`, and the
