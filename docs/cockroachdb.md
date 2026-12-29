@@ -53,6 +53,26 @@ the connection's user. Helix uses those code paths: browse calls `getTables` and
 So pgjdbc 42.7.14 isn't known to be exploitable on CockroachDB, but the package stays on 42.7.15, which has the fix for
 PostgreSQL, AlloyDB and Greenplum, where it is.
 
+## Several open cursors on one connection (CWBA-1256)
+
+pgjdbc reads a result set in batches (a fetch size, with autocommit off) through a cursor the server keeps open, and asks
+the server about a column (its nullability, its type name) while that cursor is open, on the same connection. PostgreSQL
+allows that. CockroachDB 26.2 refuses it unless the session variable `multiple_active_portals_enabled` is on:
+`ERROR: unimplemented: multiple active portals is in preview, please set session variable
+multiple_active_portals_enabled to true to enable them`. A dataset sample failed this way.
+
+`HelixPostgresDriver` sets `SET multiple_active_portals_enabled = true` on a connection to CockroachDB, right after
+sign-in, so Datasets, reports, Studio Pipelines and Kettle's Table Input all work without a driver option:
+
+- Only a server that reports `crdb_version` is touched. PostgreSQL, AlloyDB and Greenplum get no extra statement.
+- If the connection's `options` are set (a user's own `options` property, or `options=` in the URL), the driver leaves
+  the variable to them.
+- A CockroachDB release that doesn't know the variable is left as it is.
+- Data-access also reads a sample's column metadata before it runs the query, so a sample doesn't depend on this.
+
+Before this change the workaround was the connection option `options` = `-c multiple_active_portals_enabled=true`, or
+`ALTER ROLE <user> SET multiple_active_portals_enabled = true;` in CockroachDB.
+
 ## Settings
 
 Host, port (26257), database, user, password. TLS (`sslmode`) defaults to `require`; use `verify-full` with the CA
@@ -74,4 +94,6 @@ mvn -pl connectors/postgresql -am verify
 scripts/kit-db.sh cockroachdb stop
 ```
 
-`PatternMetadataTest` checks the `LIKE` rules.
+`PatternMetadataTest` checks the `LIKE` rules. `HelixPostgresDriverPortalsTest` checks when the session variable is set, and
+`CockroachdbActivePortalsIT` (CockroachDB's kit pass only) reads column metadata while a cursor is open, which fails
+without it.
