@@ -92,15 +92,12 @@ jobs:
       - name: Test database
         env:
           ID: ${{ inputs.connector }}
+        # ci.json's db: a name, "none", or a list of names (CWBA-1244), whose kits the kit step runs one after another
         run: |
-          db=$(python3 -c "import json;print(json.load(open('connectors/$ID/ci.json')).get('db','none'))")
-          echo "DB=$db" >> "$GITHUB_ENV"
-          [ "$db" = none ] && exit 0
-          scripts/kit-db.sh "$db" start
-          scripts/kit-db.sh "$db" env | sed 's/^export //' | while IFS= read -r line; do
-            case "$line" in KIT_DB_PASSWORD=*) echo "::add-mask::${line#*=}";; esac
-            echo "$line" >> "$GITHUB_ENV"
-          done
+          dbs=$(python3 -c "import json;d=json.load(open('connectors/$ID/ci.json')).get('db','none');print(' '.join([d] if isinstance(d,str) else d))")
+          several=$(python3 -c "import json;print('true' if isinstance(json.load(open('connectors/$ID/ci.json')).get('db','none'),list) else 'false')")
+          echo "DBS=$dbs" >> "$GITHUB_ENV"
+          echo "SEVERAL=$several" >> "$GITHUB_ENV"
       - name: Build
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -199,7 +196,19 @@ jobs:
           extra=()
           # a signed package must verify against the production public key, with allow-unsigned off
           if [ "$SIGNED" = true ]; then extra=("-Dhelix.connector.trustedKeys=$PWD/signing/trusted-keys.json"); fi
-          mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK" "${extra[@]}"
+          for db in $DBS; do
+            if [ "$db" != none ]; then
+              scripts/kit-db.sh "$db" start
+              while IFS= read -r line; do
+                case "$line" in KIT_DB_PASSWORD=*) echo "::add-mask::${line#*=}";; esac
+                export "${line#export }"
+              done < <(scripts/kit-db.sh "$db" env)
+            fi
+            rm -rf "connectors/$ID/target/failsafe-reports"
+            mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK" "${extra[@]}"
+            if [ "$SEVERAL" = true ]; then python3 scripts/check-kit-ran.py "$ID" --database "$db"; fi
+            if [ "$db" != none ]; then scripts/kit-db.sh "$db" stop; fi
+          done
       # CWBA-1106: a release with no kit test run fails, and a signed one must have had its signature checked
       - name: The kit ran
         env:
@@ -237,6 +246,6 @@ jobs:
           cp "connectors/$ID/target/bom.json" "$RUNNER_TEMP/$ID-$VERSION-bom.json"
           gh release create "$ID/v$VERSION" "$HPK" "$RUNNER_TEMP/$ID-$VERSION-bom.json" --title "$ID $VERSION" \
             --notes-file notes.md
-      - name: Stop the database
-        if: ${{ always() && env.DB != 'none' && env.DB != '' }}
-        run: scripts/kit-db.sh "$DB" stop
+      - name: Stop the databases
+        if: ${{ always() && env.DBS != 'none' && env.DBS != '' }}
+        run: for db in $DBS; do scripts/kit-db.sh "$db" stop; done

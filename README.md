@@ -13,6 +13,7 @@ author guides, are in helix-plugin-core (`docs/connector-*.md`) and on Confluenc
 | `template/` | What `scripts/new-connector.sh` copies for a new connector |
 | `scripts/` | `new-connector.sh`, `kit-db.sh` (test databases in Docker), `es-conformance.sh` (Elasticsearch's kit, by hand only), `assemble.py` and `check-licences.py` (run by the build) |
 | `docs/licences.md` | Which drivers may ship and how the build enforces it |
+| `docs/cockroachdb.md` | CockroachDB: the metadata workaround for 26.2.10 to 26.2.12 (CWBA-1244), CVE-2026-134844 on CockroachDB, its test database |
 | `docs/duckdb.md` | DuckDB: the DuckDB folder, what a connection may reach, memory and threads |
 | `docs/sqlite.md` | SQLite: the SQLite folder, what a connection may reach, types and dates |
 | `docs/redshift.md` | Amazon Redshift: settings, what isn't in this version (IAM sign-in), and why the kit needs a real Redshift |
@@ -66,7 +67,8 @@ scripts/new-connector.sh clickhouse "ClickHouse" com.clickhouse:clickhouse-jdbc:
 ```
 
 Then add the licence texts, the descriptor's properties and capabilities, the conformance test's fixture,
-`connectors/<id>/ci.json` (its test database) and, if it's new, the database in `scripts/kit-db.sh`.
+`connectors/<id>/ci.json` (its test database, or a list of them: `{"db": ["postgres", "cockroachdb"]}`, each with its
+own `<Db>...ConformanceIT` gated on `KIT_DB_KIND`) and, if it's new, the database in `scripts/kit-db.sh`.
 
 ## CI and releases
 

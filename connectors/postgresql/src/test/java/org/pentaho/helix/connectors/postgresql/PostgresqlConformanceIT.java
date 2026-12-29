@@ -8,6 +8,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.condition.DisabledIfEnvironmentVariable;
 import org.pentaho.helix.connector.spi.Column;
 import org.pentaho.helix.connector.spi.Namespace;
 import org.pentaho.helix.connector.spi.PortableType;
@@ -16,7 +17,11 @@ import org.pentaho.helix.connector.testkit.Endpoint;
 import org.pentaho.helix.connector.testkit.Fixture;
 import org.pentaho.helix.connectors.kit.JdbcKit;
 
-/** The conformance kit on the PostgreSQL connector, against the database scripts/kit-db.sh postgres starts. */
+/**
+ * The conformance kit on the PostgreSQL connector, against the database scripts/kit-db.sh postgres starts. Not run when
+ * KIT_DB_KIND names another database (CockroachdbConformanceIT's).
+ */
+@DisabledIfEnvironmentVariable( named = "KIT_DB_KIND", matches = "(?!postgres$).*" )
 class PostgresqlConformanceIT extends JdbcKit {
 
   private static final Namespace PUBLIC = Namespace.of( "public" );

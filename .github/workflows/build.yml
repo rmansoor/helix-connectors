@@ -2,7 +2,8 @@ name: helix-connectors
 
 # Builds every connector module (CWBA-630): the licence gate, the package (.hpk, unsigned) and the conformance kit
 # against a real database in Docker (scripts/kit-db.sh), the same way as locally. Every connectors/<id>/ci.json
-# ({"db": "postgres"}, or "none") is one job. helix-plugin-core and its kit come from GitHub Packages, which asks for a token even
+# ({"db": "postgres"}, or "none") is one job; a list ({"db": ["postgres", "cockroachdb"]}) is one job per database, each
+# of which must run that database's own kit test, not only the package checks (CWBA-1244). helix-plugin-core and its kit come from GitHub Packages, which asks for a token even
 # for public packages: the run's own GITHUB_TOKEN (packages: read) is enough.
 
 on:
@@ -44,7 +45,13 @@ jobs:
           import glob, json, os
           jobs = []
           for p in sorted(glob.glob('connectors/*/ci.json')):
-              jobs.append({'id': os.path.basename(os.path.dirname(p)), 'db': json.load(open(p)).get('db', 'none')})
+              cid = os.path.basename(os.path.dirname(p))
+              dbs = json.load(open(p)).get('db', 'none')
+              if isinstance(dbs, str):
+                  jobs.append({'id': cid, 'db': dbs, 'name': cid, 'several': False})
+              else:
+                  assert dbs and all(isinstance(d, str) and d != 'none' for d in dbs), f'{p}: db must be a name or a list of names'
+                  jobs += [{'id': cid, 'db': d, 'name': f'{cid}-{d}', 'several': True} for d in dbs]
           print('matrix=' + json.dumps({'include': jobs}))
           print('any=' + ('true' if jobs else 'false'))
           PY
@@ -63,7 +70,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.repository.outputs.matrix) }}
-    name: ${{ matrix.id }}
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -114,6 +121,12 @@ jobs:
           ID: ${{ matrix.id }}
           HPK: ${{ steps.hpk.outputs.package }}
         run: mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK"
+      - name: The database's kit ran
+        if: ${{ matrix.several }}
+        env:
+          ID: ${{ matrix.id }}
+          DB: ${{ matrix.db }}
+        run: python3 scripts/check-kit-ran.py "$ID" --database "$DB"
       - name: Results
         if: ${{ !cancelled() }}
         run: |
@@ -137,7 +150,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: connector-${{ matrix.id }}
+          name: connector-${{ matrix.name }}
           path: |
             ${{ steps.hpk.outputs.package }}
             connectors/${{ matrix.id }}/target/bom.json
