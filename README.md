@@ -67,7 +67,8 @@ scripts/new-connector.sh clickhouse "ClickHouse" com.clickhouse:clickhouse-jdbc:
 ```
 
 Then add the licence texts, the descriptor's properties and capabilities, the conformance test's fixture,
-`connectors/<id>/ci.json` (its test database) and, if it's new, the database in `scripts/kit-db.sh`.
+`connectors/<id>/ci.json` (its test database, or a list of them: `{"db": ["postgres", "cockroachdb"]}`, each with its
+own `<Db>...ConformanceIT` gated on `KIT_DB_KIND`) and, if it's new, the database in `scripts/kit-db.sh`.
 
 ## CI and releases
 

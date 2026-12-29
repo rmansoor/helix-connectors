@@ -63,8 +63,9 @@ certificate for CockroachDB Cloud (`sslrootcert`).
 `scripts/kit-db.sh cockroachdb start` starts a single CockroachDB node on 127.0.0.1: 26.2.12 (an affected release) by
 default, or `KIT_CRDB_VERSION`. It has a throwaway CA; the admin user `kit` signs in with the generated password over
 plain TCP, so a bad password fails as it should. `KIT_DB_KIND` (from `kit-db.sh env`) picks the module's kit:
-`CockroachdbConformanceIT` for `cockroachdb`, `PostgresqlConformanceIT` otherwise. CI runs the PostgreSQL one
-(`ci.json`); run the CockroachDB one by hand:
+`CockroachdbConformanceIT` for `cockroachdb`, `PostgresqlConformanceIT` otherwise. The module's `ci.json` lists both
+databases, so CI (and a release) runs the kit once on PostgreSQL 16 and once on CockroachDB 26.2.12, and
+`scripts/check-kit-ran.py --database` fails a job whose own database's kit test didn't run. By hand:
 
 ```bash
 scripts/kit-db.sh cockroachdb start                           # or KIT_CRDB_VERSION=25.4.24 scripts/kit-db.sh ...
