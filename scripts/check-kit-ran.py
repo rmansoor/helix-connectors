@@ -9,6 +9,13 @@ With --database <db> (CWBA-1244: a module whose ci.json lists several databases,
 database must have run: a test class whose name starts with the database's name (CockroachdbConformanceIT for
 cockroachdb, PostgresqlConformanceIT for postgres), and no other database's kit test may have run against it.
 
+The signature test (packageIsSigned) is in PackageConformanceIT and in every database's kit class, and a database's
+class is all skipped in the other database's pass. So with --signed the check counts every run of it: one failure
+fails, and at least one must have run; with --database, it must have run in that database's own kit class.
+
+A release with several databases keeps each pass's reports in connectors/<id>/target/kit-passes/<db>/ (CWBA-1244);
+without --database the check reads those and the current failsafe-reports together.
+
 usage: check-kit-ran.py <connector-id> [--signed] [--database <db>]
 """
 import glob
@@ -32,7 +39,10 @@ def main(argv):
         database = argv[i + 1].lower()
     classes = {}
     reports = sorted(glob.glob(f"connectors/{cid}/target/failsafe-reports/TEST-*.xml"))
-    ran, skipped, signature = 0, 0, None
+    if database is None:
+        reports += sorted(glob.glob(f"connectors/{cid}/target/kit-passes/*/TEST-*.xml"))
+    ran, skipped = 0, 0
+    signatures = []  # (class name, ran/skipped/failed), every run of the signature test
     for path in reports:
         root = ET.parse(path).getroot()
         for case in root.iter("testcase"):
@@ -49,7 +59,7 @@ def main(argv):
             else:
                 ran += 1
             if case.get("name", "").startswith(SIGNATURE_TEST):
-                signature = kind
+                signatures.append((case.get("classname", "").rsplit(".", 1)[-1], kind))
     print(f"{cid}: {ran} kit tests ran, {skipped} skipped, in {len(reports)} report(s)")
     if ran == 0:
         print(f"::error::{cid} ran no conformance-kit test. Every connector runs PackageConformanceIT "
@@ -66,6 +76,10 @@ def main(argv):
             print(f"::error::{cid}: kit tests of another database ran against {database}: {', '.join(sorted(other))}")
             return 1
         print(f"{cid}: {database}'s kit ran ({', '.join(sorted(own))})")
+    if database is not None:
+        signatures = [(c, k) for c, k in signatures if c.lower().startswith(database)]
+    kinds = {k for _, k in signatures}
+    signature = "failed" if "failed" in kinds else "ran" if "ran" in kinds else "skipped" if kinds else None
     if signed and signature != "ran":
         print(f"::error::{cid}'s package is signed, but the kit's signature check "
               f"{'did not run' if signature is None else 'was ' + signature}.")
