@@ -102,7 +102,7 @@ class CockroachdbActivePortalsIT {
   @Test
   void metadataWhileTheCursorIsOpenWorksWithoutAnyOption() throws SQLException {
     try ( Connection c = helixConnection( "", new Properties() ) ) {
-      assertEquals( "id:int8:0 name:text:0 amount:numeric:1", sampleThenMetadata( c ) );
+      assertEquals( "id:int8:0 name:varchar:0 amount:numeric:1", sampleThenMetadata( c ) );
     }
   }
 
