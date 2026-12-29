@@ -31,6 +31,7 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 @EnabledIfEnvironmentVariable( named = "KIT_DB_KIND", matches = "cockroachdb" )
 class CockroachdbActivePortalsIT {
 
+  private static final String VARIABLE = "multiple_active_portals_enabled";
   private static final String TABLE = "kit_portals";
   private static final int ROWS = 50;
   private static final int CAP = 11;
@@ -108,7 +109,7 @@ class CockroachdbActivePortalsIT {
   @Test
   void theSessionVariableIsOn() throws SQLException {
     try ( Connection c = helixConnection( "", new Properties() ); Statement s = c.createStatement();
-          ResultSet rs = s.executeQuery( "SHOW " + HelixPostgresDriver.MULTIPLE_PORTALS ) ) {
+          ResultSet rs = s.executeQuery( "SHOW " + VARIABLE ) ) {
       assertTrue( rs.next() );
       assertEquals( "on", rs.getString( 1 ) );
     }
@@ -117,8 +118,8 @@ class CockroachdbActivePortalsIT {
   @Test
   void optionsTheUserSetAreLeftAlone() throws SQLException {
     // the user's own options win: here they set the variable off, so the driver must not turn it on
-    try ( Connection c = helixConnection( "&options=-c%20" + HelixPostgresDriver.MULTIPLE_PORTALS + "%3Dfalse", new Properties() );
-          Statement s = c.createStatement(); ResultSet rs = s.executeQuery( "SHOW " + HelixPostgresDriver.MULTIPLE_PORTALS ) ) {
+    try ( Connection c = helixConnection( "&options=-c%20" + VARIABLE + "%3Dfalse", new Properties() );
+          Statement s = c.createStatement(); ResultSet rs = s.executeQuery( "SHOW " + VARIABLE ) ) {
       assertTrue( rs.next() );
       assertEquals( "off", rs.getString( 1 ) );
     }
