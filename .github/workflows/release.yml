@@ -196,6 +196,7 @@ jobs:
           extra=()
           # a signed package must verify against the production public key, with allow-unsigned off
           if [ "$SIGNED" = true ]; then extra=("-Dhelix.connector.trustedKeys=$PWD/signing/trusted-keys.json"); fi
+          rm -rf "connectors/$ID/target/kit-passes"
           for db in $DBS; do
             if [ "$db" != none ]; then
               scripts/kit-db.sh "$db" start
@@ -206,7 +207,13 @@ jobs:
             fi
             rm -rf "connectors/$ID/target/failsafe-reports"
             mvn -B -ntp -pl "connectors/$ID" -am verify "-Dhelix.connector.hpk=$HPK" "${extra[@]}"
-            if [ "$SEVERAL" = true ]; then python3 scripts/check-kit-ran.py "$ID" --database "$db"; fi
+            # CWBA-1244: each database pass must run its own kit and, when signed, its own signature check; its reports
+            # are kept so "The kit ran" reads every pass, not only the last one
+            if [ "$SEVERAL" = true ]; then
+              python3 scripts/check-kit-ran.py "$ID" --database "$db" $([ "$SIGNED" = true ] && echo --signed)
+              mkdir -p "connectors/$ID/target/kit-passes/$db"
+              mv "connectors/$ID/target/failsafe-reports"/TEST-*.xml "connectors/$ID/target/kit-passes/$db/"
+            fi
             if [ "$db" != none ]; then scripts/kit-db.sh "$db" stop; fi
           done
       # CWBA-1106: a release with no kit test run fails, and a signed one must have had its signature checked
