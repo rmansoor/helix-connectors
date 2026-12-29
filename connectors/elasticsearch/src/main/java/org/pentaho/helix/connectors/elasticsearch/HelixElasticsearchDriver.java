@@ -118,7 +118,7 @@ public final class HelixElasticsearchDriver implements Driver {
           + "); the driver must still be the cluster's version or older", "28000" );
       }
       if ( probe ) {
-        reachable( p.host(), p.port(), p.seconds(), p.tls() );
+        reachable( p.host(), p.port(), p.seconds(), p.tls(), authorization( p.props() ) );
       }
       HEADER_LOGS.forEach( l -> l.setLevel( Level.INFO ) );
       try {
@@ -135,6 +135,24 @@ public final class HelixElasticsearchDriver implements Driver {
         }
       }
     }
+  }
+
+  /**
+   * The Authorization header Elastic's driver sends for these settings ({@code JreHttpUrlConnection}): an API key, or a
+   * user and password as Basic in UTF-8; null for none.
+   */
+  static String authorization( Properties props ) {
+    String key = props.getProperty( "apiKey" );
+    if ( key != null && !key.isEmpty() ) {
+      return "ApiKey " + key;
+    }
+    String user = props.getProperty( "user" );
+    if ( user == null || user.isEmpty() ) {
+      return null;
+    }
+    String password = props.getProperty( "password", "" );
+    return "Basic " + java.util.Base64.getEncoder().encodeToString( ( user + ":" + password )
+      .getBytes( StandardCharsets.UTF_8 ) );
   }
 
   /** The installed driver has the {@code apiKey} setting. */
@@ -291,8 +309,12 @@ public final class HelixElasticsearchDriver implements Driver {
    * Fails at once when nothing answers, or within the timeout when something takes the connection but never answers.
    * The check only asks for an answer: a TLS handshake whose certificate check fails, or any HTTP answer, passes, and
    * the driver then gives the real error. Behind a proxy it is left to the driver.
+   *
+   * <p>With TLS off the check is an HTTP request, so it carries the connection's {@code authorization} (null for none):
+   * one without it would count as a failed sign-in where the cluster limits those (CWBA-1265). The wrapper sends a
+   * password or key over plain HTTP only to a loopback address, as the driver then does.
    */
-  static void reachable( String host, int port, int seconds, boolean tls ) throws SQLException {
+  static void reachable( String host, int port, int seconds, boolean tls, String authorization ) throws SQLException {
     String h = host.startsWith( "[" ) ? host.substring( 1, host.length() - 1 ) : host;
     try {
       List<java.net.Proxy> proxies = java.net.ProxySelector.getDefault() == null ? List.of()
@@ -318,7 +340,9 @@ public final class HelixElasticsearchDriver implements Driver {
           // the server answered (for example with a certificate this JVM doesn't trust): the driver checks it
         }
       } else {
-        s.getOutputStream().write( "HEAD / HTTP/1.0\r\n\r\n".getBytes( StandardCharsets.US_ASCII ) );
+        String head = "HEAD / HTTP/1.0\r\n" + ( authorization == null ? "" : "Authorization: " + authorization + "\r\n" )
+          + "\r\n";
+        s.getOutputStream().write( head.getBytes( StandardCharsets.US_ASCII ) );
         s.getOutputStream().flush();
         s.getInputStream().read();
       }

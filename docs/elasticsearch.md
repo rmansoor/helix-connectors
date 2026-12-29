@@ -67,7 +67,10 @@ SQL uses LIMIT, so reports use the MySQL dialect.
   connects. The file is deleted straight after, also when the connection fails.
 - Keeps the JDK's HttpURLConnection logger at INFO, so a log level set for troubleshooting never writes the
   Authorization header.
-- Checks that the cluster answers first, within the timeout, unless a proxy is set for it.
+- Checks that the cluster answers first, within the timeout, unless a proxy is set for it. With TLS off the check is a
+  `HEAD /` that carries the same Authorization header as the driver (`ApiKey`, or `Basic` in UTF-8), so a cluster
+  that limits failed sign-ins doesn't count it as one (CWBA-1265). Elastic's driver itself sends the credentials on
+  every request.
 - Read-only: `executeUpdate`, `executeLargeUpdate` and batches are refused before they reach the cluster. Autocommit
   is only remembered, and `commit()` and `rollback()` do nothing. The metadata says there are no transactions.
 

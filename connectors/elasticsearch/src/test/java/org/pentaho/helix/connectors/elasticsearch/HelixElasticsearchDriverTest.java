@@ -35,6 +35,10 @@ class HelixElasticsearchDriverTest {
   private int minor = 6;
 
   private HelixElasticsearchDriver driver() {
+    return driver( false );
+  }
+
+  private HelixElasticsearchDriver driver( boolean probe ) {
     Driver fake = (Driver) Proxy.newProxyInstance( getClass().getClassLoader(), new Class<?>[] { Driver.class },
       ( p, m, a ) -> {
         if ( m.getName().equals( "connect" ) ) {
@@ -48,7 +52,7 @@ class HelixElasticsearchDriverTest {
         }
         return m.getName().equals( "getMajorVersion" ) ? major : minor;
       } );
-    return new HelixElasticsearchDriver( fake, false );
+    return new HelixElasticsearchDriver( fake, probe );
   }
 
   private static Properties props( String... kv ) {
@@ -310,7 +314,7 @@ class HelixElasticsearchDriverTest {
     try ( ServerSocket silent = new ServerSocket( 0 ) ) {
       long t0 = System.nanoTime();
       assertThrows( SQLTimeoutException.class, () -> HelixElasticsearchDriver.reachable( "127.0.0.1",
-        silent.getLocalPort(), 1, true ) );
+        silent.getLocalPort(), 1, true, null ) );
       assertTrue( System.nanoTime() - t0 < 5_000_000_000L );
     }
   }
@@ -322,7 +326,7 @@ class HelixElasticsearchDriverTest {
       port = s.getLocalPort();
     }
     SQLException e = assertThrows( SQLException.class, () -> HelixElasticsearchDriver.reachable( "127.0.0.1", port,
-      5, false ) );
+      5, false, null ) );
     assertTrue( e.getMessage().contains( "can't reach" ) );
   }
 
@@ -353,6 +357,66 @@ class HelixElasticsearchDriverTest {
     assertTrue( keySignIn, "an API-key sign-in with only the key" );
     for ( JsonNode c : d.at( "/capabilities" ) ) {
       assertFalse( List.of( "write", "replace", "upsert", "transactions" ).contains( c.asText() ), c.asText() );
+    }
+  }
+
+  /**
+   * Connects through the wrapper with its reachability check on, TLS off, to a loopback server that answers the check
+   * and keeps what it was sent, up to the blank line (CWBA-1265).
+   */
+  private String plainHttpCheck( Properties props ) throws Exception {
+    try ( ServerSocket server = new ServerSocket( 0, 1, java.net.InetAddress.getLoopbackAddress() ) ) {
+      java.util.concurrent.CompletableFuture<String> got = java.util.concurrent.CompletableFuture.supplyAsync( () -> {
+        try ( java.net.Socket s = server.accept() ) {
+          java.io.BufferedReader in = new java.io.BufferedReader( new java.io.InputStreamReader( s.getInputStream(),
+            java.nio.charset.StandardCharsets.US_ASCII ) );
+          StringBuilder request = new StringBuilder();
+          for ( String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine() ) {
+            request.append( line ).append( '\n' );
+          }
+          s.getOutputStream().write( "HTTP/1.0 200 OK\r\n\r\n".getBytes( java.nio.charset.StandardCharsets.US_ASCII ) );
+          return request.toString();
+        } catch ( IOException e ) {
+          throw new java.io.UncheckedIOException( e );
+        }
+      } );
+      props.setProperty( "tls", "false" );
+      driver( true ).connect( "jdbc:es://127.0.0.1:" + server.getLocalPort(), props );
+      return got.get( 5, java.util.concurrent.TimeUnit.SECONDS );
+    }
+  }
+
+  @Test
+  void thePlainHttpCheckSignsInLikeTheDriver() throws Exception {
+    Properties p = new Properties();
+    p.setProperty( "user", "elastic" );
+    p.setProperty( "password", "pä:ss" );
+    String request = plainHttpCheck( p );
+    assertTrue( request.startsWith( "HEAD / HTTP/1.0\n" ), request );
+    assertTrue( request.contains( "\nAuthorization: Basic " + java.util.Base64.getEncoder().encodeToString(
+      "elastic:pä:ss".getBytes( java.nio.charset.StandardCharsets.UTF_8 ) ) + "\n" ), request );
+  }
+
+  @Test
+  void thePlainHttpCheckSendsTheApiKey() throws Exception {
+    Properties p = new Properties();
+    p.setProperty( "apiKey", "a2V5OnNlY3JldA==" );
+    String request = plainHttpCheck( p );
+    assertTrue( request.contains( "\nAuthorization: ApiKey a2V5OnNlY3JldA==\n" ), request );
+  }
+
+  @Test
+  void thePlainHttpCheckWithoutSignInSendsNoCredentials() throws Exception {
+    assertEquals( "HEAD / HTTP/1.0\n", plainHttpCheck( new Properties() ) );
+  }
+
+  @Test
+  void aSilentPlainHttpServerTimesOut() throws IOException {
+    try ( ServerSocket silent = new ServerSocket( 0 ) ) {
+      long t0 = System.nanoTime();
+      assertThrows( SQLTimeoutException.class, () -> HelixElasticsearchDriver.reachable( "127.0.0.1",
+        silent.getLocalPort(), 1, false, "Basic x" ) );
+      assertTrue( System.nanoTime() - t0 < 5_000_000_000L );
     }
   }
 }
