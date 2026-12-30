@@ -42,6 +42,11 @@ import java.util.regex.Pattern;
  * trusting self-signed certificates, turning host name checks off, the driver's own log file, SSH tunnels and
  * credential provider classes. Plain HTTP sends no password except to a loopback address.
  *
+ * <p>No request goes out without the credentials (CWBA-1265): the driver's own transport would send each one without
+ * them first and wait for the 401 challenge, and the security plugin counts each 401 as a failed sign-in (Amazon
+ * OpenSearch Service blocks the user after about ten). The driver connects through {@link PreemptiveAuthDriver}, and
+ * the reachability check signs in too.
+ *
  * <p>Apache HttpClient's header and wire loggers would write the Authorization header; they stay at INFO
  * ({@link #HEADER_LOGS}).
  *
@@ -87,10 +92,11 @@ public final class HelixOpenSearchDriver implements Driver {
 
   private static Driver newDriver() {
     try {
-      Driver d = (Driver) Class.forName( "org.opensearch.jdbc.Driver" ).getConstructor().newInstance();
+      Class.forName( "org.opensearch.jdbc.Driver" );
+      Driver d = new PreemptiveAuthDriver();
       noThreadLocalBuffers();
       return d;
-    } catch ( ReflectiveOperationException e ) {
+    } catch ( ReflectiveOperationException | LinkageError e ) {
       throw new IllegalStateException( "OpenSearch's JDBC driver isn't in the package", e );
     }
   }
@@ -129,7 +135,9 @@ public final class HelixOpenSearchDriver implements Driver {
     Prepared p = prepare( url, info );
     try {
       if ( probe ) {
-        reachable( p.host(), p.port(), p.seconds(), p.tls() );
+        String user = p.props().getProperty( "user" );
+        reachable( p.host(), p.port(), p.seconds(), p.tls(), user == null ? null
+          : PreemptiveBasicAuthTransport.basic( user, p.props().getProperty( "password" ) ) );
       }
       HEADER_LOGS.forEach( l -> l.setLevel( Level.INFO ) );
       return Adapted.wrap( opensearch.connect( p.url(), p.props() ) );
@@ -276,8 +284,12 @@ public final class HelixOpenSearchDriver implements Driver {
    * the driver's HTTP client has no time limit until its first answer (its TLS handshake waits for ever). The check
    * only asks for an answer: a TLS handshake whose certificate check fails, or any HTTP answer, passes, and the driver
    * then gives the real error.
+   *
+   * <p>With TLS off the check is an HTTP request, so it carries the connection's {@code authorization} (null for none):
+   * one without it would count as a failed sign-in (CWBA-1265). The wrapper sends a password over plain HTTP only to a
+   * loopback address, as the driver then does.
    */
-  static void reachable( String host, int port, int seconds, boolean tls ) throws SQLException {
+  static void reachable( String host, int port, int seconds, boolean tls, String authorization ) throws SQLException {
     String h = host.startsWith( "[" ) ? host.substring( 1, host.length() - 1 ) : host;
     try {
       List<java.net.Proxy> proxies = java.net.ProxySelector.getDefault() == null ? List.of()
@@ -300,7 +312,9 @@ public final class HelixOpenSearchDriver implements Driver {
           // the server answered (for example with a certificate this JVM doesn't trust): the driver checks it
         }
       } else {
-        s.getOutputStream().write( "HEAD / HTTP/1.0\r\n\r\n".getBytes( StandardCharsets.US_ASCII ) );
+        String head = "HEAD / HTTP/1.0\r\n" + ( authorization == null ? "" : "Authorization: " + authorization + "\r\n" )
+          + "\r\n";
+        s.getOutputStream().write( head.getBytes( StandardCharsets.US_ASCII ) );
         s.getOutputStream().flush();
         s.getInputStream().read();
       }

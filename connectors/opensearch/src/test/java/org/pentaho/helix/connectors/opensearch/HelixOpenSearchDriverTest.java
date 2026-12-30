@@ -181,7 +181,7 @@ class HelixOpenSearchDriverTest {
     try ( ServerSocket silent = new ServerSocket( 0 ) ) {
       long t0 = System.nanoTime();
       assertThrows( SQLTimeoutException.class, () -> HelixOpenSearchDriver.reachable( "127.0.0.1",
-        silent.getLocalPort(), 1, true ) );
+        silent.getLocalPort(), 1, true, null ) );
       assertTrue( System.nanoTime() - t0 < 5_000_000_000L );
     }
   }
@@ -193,7 +193,61 @@ class HelixOpenSearchDriverTest {
       port = s.getLocalPort();
     }
     SQLException e = assertThrows( SQLException.class, () -> HelixOpenSearchDriver.reachable( "127.0.0.1", port, 5,
-      false ) );
+      false, null ) );
     assertTrue( e.getMessage().contains( "can't reach" ) );
+  }
+
+  /** A plain-HTTP server that answers one request and keeps what it was sent, up to the blank line. */
+  private static String plainHttpCheck( String authorization ) throws Exception {
+    try ( ServerSocket server = new ServerSocket( 0, 1, java.net.InetAddress.getLoopbackAddress() ) ) {
+      java.util.concurrent.CompletableFuture<String> got = java.util.concurrent.CompletableFuture.supplyAsync( () -> {
+        try ( java.net.Socket s = server.accept() ) {
+          java.io.BufferedReader in = new java.io.BufferedReader( new java.io.InputStreamReader( s.getInputStream(),
+            java.nio.charset.StandardCharsets.US_ASCII ) );
+          StringBuilder request = new StringBuilder();
+          for ( String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine() ) {
+            request.append( line ).append( '\n' );
+          }
+          s.getOutputStream().write( "HTTP/1.0 401 Unauthorized\r\n\r\n".getBytes(
+            java.nio.charset.StandardCharsets.US_ASCII ) );
+          return request.toString();
+        } catch ( IOException e ) {
+          throw new java.io.UncheckedIOException( e );
+        }
+      } );
+      HelixOpenSearchDriver.reachable( "127.0.0.1", server.getLocalPort(), 5, false, authorization );
+      return got.get( 5, java.util.concurrent.TimeUnit.SECONDS );
+    }
+  }
+
+  @Test
+  void thePlainHttpCheckSignsIn() throws Exception {
+    String request = plainHttpCheck( "Basic cmVhZGVyOnB3" );
+    assertTrue( request.startsWith( "HEAD / HTTP/1.0\n" ), request );
+    assertTrue( request.contains( "\nAuthorization: Basic cmVhZGVyOnB3\n" ), request );
+  }
+
+  @Test
+  void thePlainHttpCheckWithoutAUserSendsNoCredentials() throws Exception {
+    String request = plainHttpCheck( null );
+    assertEquals( "HEAD / HTTP/1.0\n", request );
+  }
+
+  @Test
+  void aSilentPlainHttpServerTimesOut() throws IOException {
+    try ( ServerSocket silent = new ServerSocket( 0 ) ) {
+      long t0 = System.nanoTime();
+      assertThrows( SQLTimeoutException.class, () -> HelixOpenSearchDriver.reachable( "127.0.0.1",
+        silent.getLocalPort(), 1, false, "Basic x" ) );
+      assertTrue( System.nanoTime() - t0 < 5_000_000_000L );
+    }
+  }
+
+  @Test
+  void basicIsUtf8() {
+    assertEquals( "Basic " + java.util.Base64.getEncoder().encodeToString( "r:pä:ss".getBytes(
+      java.nio.charset.StandardCharsets.UTF_8 ) ), PreemptiveBasicAuthTransport.basic( "r", "pä:ss" ) );
+    assertEquals( "Basic " + java.util.Base64.getEncoder().encodeToString( "r:".getBytes(
+      java.nio.charset.StandardCharsets.US_ASCII ) ), PreemptiveBasicAuthTransport.basic( "r", null ) );
   }
 }
