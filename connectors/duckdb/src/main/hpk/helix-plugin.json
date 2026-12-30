@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "connector-duckdb",
   "name": "DuckDB connector",
-  "description": "DuckDB database files and Parquet, CSV and JSON files, inside a folder the administrator sets, through DuckDB JDBC (MIT).",
+  "description": "DuckDB database files and Parquet, CSV and JSON files, inside the server's DuckDB folder, through DuckDB JDBC (MIT).",
   "version": "0.1.0",
   "vendor": "Helix",
   "kind": "server",
@@ -10,6 +10,12 @@
   "requires": {
     "helix": ">=1.0.0-0 <2.0.0"
   },
+  "data": [
+    {
+      "root": "system",
+      "path": "connector-duckdb-data"
+    }
+  ],
   "provides": {
     "connectors": [
       "duckdb"
