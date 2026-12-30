@@ -9,12 +9,20 @@ out, the server keeps its old copy.
 
 ## The SQLite folder
 
-The administrator sets it as a full path to an existing folder, in one of two ways:
+On a Helix server it works with no setting (CWBA-1342): the connector uses `pentaho-solutions/system/connector-sqlite-data`,
+made owner-only on the first connection. The package declares it as its data folder, so upgrades keep the database
+files, and removing the connector keeps them too unless "Remove data too" is chosen. The connector knows it is on a
+server from its own jar's place, `pentaho-solutions/system/connector-sqlite/connectors/sqlite/lib/`, next to
+`pentaho.xml`. A `connector-sqlite-data` that is a link leading outside `pentaho-solutions/system` is refused.
+
+An administrator can choose another folder, as a full path to an existing folder, in one of two ways. Either wins over
+the default:
 
 - the environment variable `HELIX_SQLITE_ROOT`, for example in `tomcat/bin/setenv.sh`;
 - the system property `-Dhelix.sqlite.root=...`.
 
-Without it, no SQLite connection opens ("no SQLite folder is set"). Set it the same way on workers and in the designer.
+A Tray or Carte worker and the PDI designer have no server folder, so there one of the two must be set ("no SQLite
+folder is set"). A connection a worker may use names a file such as `sales/sales.db`, inside the worker's folder.
 
 ## A connection
 
@@ -71,3 +79,7 @@ passes, with the signature check skipped and the three host and password checks 
 - links for the folder, the file and its journal;
 - `ATTACH`, `VACUUM INTO` and `load_extension`;
 - read only, and other settings.
+
+`DefaultFolderTest` checks the server's default folder (CWBA-1342) in a server layout made for the test: it is made
+owner-only, an existing one is kept as it is, the two settings win over it, a link leading outside is refused, and a
+worker or the designer still needs a setting.

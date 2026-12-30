@@ -2,7 +2,7 @@
   "descriptorVersion": 1,
   "id": "duckdb",
   "name": "DuckDB",
-  "description": "DuckDB database files, and the Parquet, CSV and JSON files beside them, inside a folder the administrator sets. DuckDB's JDBC driver (MIT) runs inside Helix.",
+  "description": "DuckDB database files, and the Parquet, CSV and JSON files beside them, inside the server's DuckDB folder. DuckDB's JDBC driver (MIT) runs inside Helix.",
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
@@ -26,14 +26,14 @@
       "type": "string",
       "required": true,
       "group": "basic",
-      "help": "A path inside the DuckDB folder that the administrator set (HELIX_DUCKDB_ROOT), for example sales/sales.duckdb. The file is made when it isn't there."
+      "help": "A path inside the server's DuckDB folder, for example sales/sales.duckdb. The file is made when it isn't there."
     },
     {
       "name": "files",
       "label": "Files folder",
       "type": "string",
       "group": "basic",
-      "help": "A folder inside the DuckDB folder whose Parquet, CSV and JSON files this connection may read and write with SQL, for example sales/files. Empty: only the database file."
+      "help": "A folder inside the server's DuckDB folder whose Parquet, CSV and JSON files this connection may read and write with SQL, for example sales/files. Empty: only the database file."
     },
     {
       "name": "access_mode",

@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverPropertyInfo;
@@ -15,11 +16,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 import java.util.regex.Pattern;
 
 /**
- * DuckDB's driver, kept inside a folder the administrator sets.
+ * DuckDB's driver, kept inside the server's DuckDB folder.
  *
  * <p>The URL is {@value #PREFIX} and the database file is the {@value #FILE} property (a path can't go into a
  * connector's URL), or {@code jdbc:duckdb:<path>}.
@@ -28,7 +30,8 @@ import java.util.regex.Pattern;
  * write any file, fetch URLs and install extensions. A connection here may only:
  * <ul>
  *   <li>open a database file inside the DuckDB folder ({@value #ROOT_PROPERTY}, or the environment variable
- *   {@value #ROOT_ENV}); the path is relative, without {@code ..}, and doesn't leave the folder through a link;</li>
+ *   {@value #ROOT_ENV}; on a Helix server without either, {@code pentaho-solutions/system/}{@value #DEFAULT_FOLDER},
+ *   CWBA-1342); the path is relative, without {@code ..}, and doesn't leave the folder through a link;</li>
  *   <li>read and write files inside its own "files" folder, also inside the DuckDB folder, when it names one.</li>
  * </ul>
  * Everything else is off, and locked so SQL can't turn it on: other files, URLs, extensions (installing and loading).
@@ -42,6 +45,11 @@ public final class HelixDuckDBDriver implements Driver {
   public static final String PREFIX = "jdbc:duckdb:";
   public static final String ROOT_PROPERTY = "helix.duckdb.root";
   public static final String ROOT_ENV = "HELIX_DUCKDB_ROOT";
+  /**
+   * The DuckDB folder on a Helix server when neither setting is given (CWBA-1342), in {@code pentaho-solutions/system/}.
+   * The package declares it as its data folder, so upgrades and removals keep it.
+   */
+  public static final String DEFAULT_FOLDER = "connector-duckdb-data";
   /** The connection's database file, relative to the DuckDB folder, when the URL is just {@value #PREFIX}. */
   public static final String FILE = "file";
 
@@ -50,14 +58,53 @@ public final class HelixDuckDBDriver implements Driver {
 
   private final Driver duckdb;
   private final Function<String, String> config;
+  /** This connector's jar, from which the server's {@code system} folder is found; null when it can't be told. */
+  private final Supplier<Path> jar;
 
   public HelixDuckDBDriver() {
     this( new org.duckdb.DuckDBDriver(), HelixDuckDBDriver::fromSystem );
   }
 
   HelixDuckDBDriver( Driver duckdb, Function<String, String> config ) {
+    this( duckdb, config, HelixDuckDBDriver::ownJar );
+  }
+
+  HelixDuckDBDriver( Driver duckdb, Function<String, String> config, Supplier<Path> jar ) {
     this.duckdb = duckdb;
     this.config = config;
+    this.jar = jar;
+  }
+
+  /** Where this class was loaded from, or null. */
+  static Path ownJar() {
+    try {
+      return Path.of( HelixDuckDBDriver.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
+    } catch ( java.net.URISyntaxException | RuntimeException e ) {
+      return null;
+    }
+  }
+
+  /**
+   * The Helix server's {@code pentaho-solutions/system} folder when {@code jar} is this connector's jar in a server's
+   * package layout ({@code <system>/<package>/connectors/duckdb/lib/<jar>}, with {@code <system>/pentaho.xml}), else
+   * null: a Tray or Carte worker or the PDI designer has no such folder.
+   */
+  static Path serverSystem( Path jar ) {
+    if ( jar == null ) {
+      return null;
+    }
+    Path lib = jar.getParent();
+    Path connector = lib == null ? null : lib.getParent();
+    Path connectors = connector == null ? null : connector.getParent();
+    Path pkg = connectors == null ? null : connectors.getParent();
+    Path system = pkg == null ? null : pkg.getParent();
+    if ( system == null || !"lib".equals( String.valueOf( lib.getFileName() ) )
+      || !"duckdb".equals( String.valueOf( connector.getFileName() ) )
+      || !"connectors".equals( String.valueOf( connectors.getFileName() ) )
+      || !Files.isRegularFile( system.resolve( "pentaho.xml" ) ) ) {
+      return null;
+    }
+    return system;
   }
 
   /** A dotted name ({@code helix.duckdb.*}) is a system property (-D), any other an environment variable. */
@@ -197,15 +244,17 @@ public final class HelixDuckDBDriver implements Driver {
     return v == null || v.isBlank() ? null : v.trim();
   }
 
-  /** The DuckDB folder, which must exist. */
+  /**
+   * The DuckDB folder: {@value #ROOT_PROPERTY}, else {@value #ROOT_ENV}, which must be an existing folder; else, on a
+   * Helix server, {@code <system>/}{@value #DEFAULT_FOLDER}, made owner-only when it isn't there (CWBA-1342).
+   */
   Path root() throws SQLException {
     String r = config.apply( ROOT_PROPERTY );
     if ( r == null || r.isBlank() ) {
       r = config.apply( ROOT_ENV );
     }
     if ( r == null || r.isBlank() ) {
-      throw new SQLException( "DuckDB: no DuckDB folder is set. The administrator sets it with " + ROOT_ENV
-        + " (or -D" + ROOT_PROPERTY + ")", "08001" );
+      return defaultRoot();
     }
     try {
       Path p = Path.of( r );
@@ -215,6 +264,38 @@ public final class HelixDuckDBDriver implements Driver {
       return p.toRealPath();
     } catch ( IOException | InvalidPathException e ) {
       throw new SQLException( "DuckDB: the DuckDB folder can't be read", "08001", e );
+    }
+  }
+
+  /** The default DuckDB folder of a Helix server, made when it isn't there. */
+  private Path defaultRoot() throws SQLException {
+    Path system = serverSystem( jar.get() );
+    if ( system == null ) {
+      throw new SQLException( "DuckDB: no DuckDB folder is set. On a Helix server the connector uses "
+        + "pentaho-solutions/system/" + DEFAULT_FOLDER + "; here (a Tray or Carte worker, or the PDI designer) set "
+        + ROOT_ENV + " or -D" + ROOT_PROPERTY + " to a full path", "08001" );
+    }
+    Path folder = system.resolve( DEFAULT_FOLDER );
+    try {
+      if ( !Files.exists( folder, LinkOption.NOFOLLOW_LINKS ) ) {
+        try {
+          Files.createDirectory( folder, PosixFilePermissions.asFileAttribute(
+            PosixFilePermissions.fromString( "rwx------" ) ) );
+        } catch ( UnsupportedOperationException notPosix ) {
+          Files.createDirectory( folder );
+        } catch ( java.nio.file.FileAlreadyExistsException made ) {
+          // another connection made it first
+        }
+      }
+      Path real = folder.toRealPath();
+      if ( !Files.isDirectory( real ) || !real.startsWith( system.toRealPath() ) ) {
+        throw new SQLException( "DuckDB: pentaho-solutions/system/" + DEFAULT_FOLDER + " must be a folder inside "
+          + "pentaho-solutions/system", "08001" );
+      }
+      return real;
+    } catch ( IOException | InvalidPathException e ) {
+      throw new SQLException( "DuckDB: the DuckDB folder pentaho-solutions/system/" + DEFAULT_FOLDER
+        + " can't be made or read", "08001", e );
     }
   }
 

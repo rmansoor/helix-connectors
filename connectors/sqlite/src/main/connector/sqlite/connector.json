@@ -2,7 +2,7 @@
   "descriptorVersion": 1,
   "id": "sqlite",
   "name": "SQLite",
-  "description": "SQLite database files, inside a folder the administrator sets. SQLite's JDBC driver (sqlite-jdbc, Apache-2.0; SQLite is public domain) runs inside Helix.",
+  "description": "SQLite database files, inside the server's SQLite folder. SQLite's JDBC driver (sqlite-jdbc, Apache-2.0; SQLite is public domain) runs inside Helix.",
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
@@ -26,7 +26,7 @@
       "type": "string",
       "required": true,
       "group": "basic",
-      "help": "A path inside the SQLite folder that the administrator set (HELIX_SQLITE_ROOT), for example sales/sales.db. The file is made when it isn't there."
+      "help": "A path inside the server's SQLite folder, for example sales/sales.db. The file is made when it isn't there."
     },
     {
       "name": "access_mode",

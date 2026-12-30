@@ -6,13 +6,24 @@ so the connector (`HelixDuckDBDriver`) keeps every connection inside one folder.
 
 ## The DuckDB folder
 
-The administrator sets it, as a full path to an existing folder, in one of two ways:
+On a Helix server it works with no setting (CWBA-1342): the connector uses `pentaho-solutions/system/connector-duckdb-data`,
+made owner-only on the first connection. The package declares it as its data folder, so upgrades keep the database
+files, and removing the connector keeps them too unless "Remove data too" is chosen. The connector knows it is on a
+server from its own jar's place, `pentaho-solutions/system/connector-duckdb/connectors/duckdb/lib/`, next to
+`pentaho.xml`. A `connector-duckdb-data` that is a link leading outside `pentaho-solutions/system` is refused.
+
+An administrator can choose another folder, as a full path to an existing folder, in one of two ways. Either wins over
+the default:
 
 - the environment variable `HELIX_DUCKDB_ROOT`, for example in `tomcat/bin/setenv.sh`;
 - the system property `-Dhelix.duckdb.root=...`.
 
-Without it, no DuckDB connection opens ("no DuckDB folder is set"). Set it the same way on workers and in the
-designer.
+A Tray or Carte worker and the PDI designer have no server folder, so there one of the two must be set ("no DuckDB
+folder is set"). A connection a worker may use names a file such as `sales/sales.duckdb`, inside the worker's folder.
+
+`DefaultFolderTest` checks it in a server layout made for the test: the folder is made owner-only, a connection with a
+files folder reads and writes CSV and Parquet there and nothing beside it, an existing folder is kept as it is, the two
+settings win, a link leading outside is refused, and a worker or the designer still needs a setting.
 
 ## A connection
 

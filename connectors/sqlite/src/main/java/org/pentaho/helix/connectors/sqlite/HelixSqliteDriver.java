@@ -5,6 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.DriverPropertyInfo;
@@ -13,10 +14,11 @@ import java.sql.SQLFeatureNotSupportedException;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.logging.Logger;
 
 /**
- * SQLite's driver (sqlite-jdbc), kept inside a folder the administrator sets.
+ * SQLite's driver (sqlite-jdbc), kept inside the server's SQLite folder.
  *
  * <p>The URL is {@value #PREFIX} and the database file is the {@value #FILE} property (a path can't go into a
  * connector's URL), or {@code jdbc:sqlite:<path>}.
@@ -24,7 +26,8 @@ import java.util.logging.Logger;
  * <p>SQLite runs inside the JVM that opens it (the Helix server, a worker or the designer), and its SQL can open other
  * database files ({@code ATTACH}, and {@code VACUUM INTO}, which attaches its target) and load native extensions. A
  * connection here may only open a database file inside the SQLite folder ({@value #ROOT_PROPERTY}, or the environment
- * variable {@value #ROOT_ENV}). The path is relative, without {@code ..}, and neither the file, its folder nor its
+ * variable {@value #ROOT_ENV}; on a Helix server without either, {@code pentaho-solutions/system/}{@value
+ * #DEFAULT_FOLDER}, CWBA-1342). The path is relative, without {@code ..}, and neither the file, its folder nor its
  * journal files may be links that lead out of the folder. Attaching is off (the attached-databases limit is 0) and so
  * is loading extensions; SQL can't change either.
  *
@@ -36,6 +39,11 @@ public final class HelixSqliteDriver implements Driver {
   public static final String PREFIX = "jdbc:sqlite:";
   public static final String ROOT_PROPERTY = "helix.sqlite.root";
   public static final String ROOT_ENV = "HELIX_SQLITE_ROOT";
+  /**
+   * The SQLite folder on a Helix server when neither setting is given (CWBA-1342), in {@code pentaho-solutions/system/}.
+   * The package declares it as its data folder, so upgrades and removals keep it.
+   */
+  public static final String DEFAULT_FOLDER = "connector-sqlite-data";
   /** The connection's database file, relative to the SQLite folder, when the URL is just {@value #PREFIX}. */
   public static final String FILE = "file";
   /** The files SQLite keeps next to a database. */
@@ -44,14 +52,53 @@ public final class HelixSqliteDriver implements Driver {
 
   private final Driver sqlite;
   private final Function<String, String> config;
+  /** This connector's jar, from which the server's {@code system} folder is found; null when it can't be told. */
+  private final Supplier<Path> jar;
 
   public HelixSqliteDriver() {
     this( new org.sqlite.JDBC(), HelixSqliteDriver::fromSystem );
   }
 
   HelixSqliteDriver( Driver sqlite, Function<String, String> config ) {
+    this( sqlite, config, HelixSqliteDriver::ownJar );
+  }
+
+  HelixSqliteDriver( Driver sqlite, Function<String, String> config, Supplier<Path> jar ) {
     this.sqlite = sqlite;
     this.config = config;
+    this.jar = jar;
+  }
+
+  /** Where this class was loaded from, or null. */
+  static Path ownJar() {
+    try {
+      return Path.of( HelixSqliteDriver.class.getProtectionDomain().getCodeSource().getLocation().toURI() );
+    } catch ( java.net.URISyntaxException | RuntimeException e ) {
+      return null;
+    }
+  }
+
+  /**
+   * The Helix server's {@code pentaho-solutions/system} folder when {@code jar} is this connector's jar in a server's
+   * package layout ({@code <system>/<package>/connectors/sqlite/lib/<jar>}, with {@code <system>/pentaho.xml}), else
+   * null: a Tray or Carte worker or the PDI designer has no such folder.
+   */
+  static Path serverSystem( Path jar ) {
+    if ( jar == null ) {
+      return null;
+    }
+    Path lib = jar.getParent();
+    Path connector = lib == null ? null : lib.getParent();
+    Path connectors = connector == null ? null : connector.getParent();
+    Path pkg = connectors == null ? null : connectors.getParent();
+    Path system = pkg == null ? null : pkg.getParent();
+    if ( system == null || !"lib".equals( String.valueOf( lib.getFileName() ) )
+      || !"sqlite".equals( String.valueOf( connector.getFileName() ) )
+      || !"connectors".equals( String.valueOf( connectors.getFileName() ) )
+      || !Files.isRegularFile( system.resolve( "pentaho.xml" ) ) ) {
+      return null;
+    }
+    return system;
   }
 
   private static String fromSystem( String name ) {
@@ -140,15 +187,17 @@ public final class HelixSqliteDriver implements Driver {
     return v == null || v.isBlank() ? null : v.trim();
   }
 
-  /** The SQLite folder, which must exist. */
+  /**
+   * The SQLite folder: {@value #ROOT_PROPERTY}, else {@value #ROOT_ENV}, which must be an existing folder; else, on a
+   * Helix server, {@code <system>/}{@value #DEFAULT_FOLDER}, made owner-only when it isn't there (CWBA-1342).
+   */
   Path root() throws SQLException {
     String r = config.apply( ROOT_PROPERTY );
     if ( r == null || r.isBlank() ) {
       r = config.apply( ROOT_ENV );
     }
     if ( r == null || r.isBlank() ) {
-      throw new SQLException( "SQLite: no SQLite folder is set. The administrator sets it with " + ROOT_ENV
-        + " (or -D" + ROOT_PROPERTY + ")", "08001" );
+      return defaultRoot();
     }
     try {
       Path p = Path.of( r );
@@ -158,6 +207,38 @@ public final class HelixSqliteDriver implements Driver {
       return p.toRealPath();
     } catch ( IOException | InvalidPathException e ) {
       throw new SQLException( "SQLite: the SQLite folder can't be read", "08001", e );
+    }
+  }
+
+  /** The default SQLite folder of a Helix server, made when it isn't there. */
+  private Path defaultRoot() throws SQLException {
+    Path system = serverSystem( jar.get() );
+    if ( system == null ) {
+      throw new SQLException( "SQLite: no SQLite folder is set. On a Helix server the connector uses "
+        + "pentaho-solutions/system/" + DEFAULT_FOLDER + "; here (a Tray or Carte worker, or the PDI designer) set "
+        + ROOT_ENV + " or -D" + ROOT_PROPERTY + " to a full path", "08001" );
+    }
+    Path folder = system.resolve( DEFAULT_FOLDER );
+    try {
+      if ( !Files.exists( folder, LinkOption.NOFOLLOW_LINKS ) ) {
+        try {
+          Files.createDirectory( folder, PosixFilePermissions.asFileAttribute(
+            PosixFilePermissions.fromString( "rwx------" ) ) );
+        } catch ( UnsupportedOperationException notPosix ) {
+          Files.createDirectory( folder );
+        } catch ( java.nio.file.FileAlreadyExistsException made ) {
+          // another connection made it first
+        }
+      }
+      Path real = folder.toRealPath();
+      if ( !Files.isDirectory( real ) || !real.startsWith( system.toRealPath() ) ) {
+        throw new SQLException( "SQLite: pentaho-solutions/system/" + DEFAULT_FOLDER + " must be a folder inside "
+          + "pentaho-solutions/system", "08001" );
+      }
+      return real;
+    } catch ( IOException | InvalidPathException e ) {
+      throw new SQLException( "SQLite: the SQLite folder pentaho-solutions/system/" + DEFAULT_FOLDER
+        + " can't be made or read", "08001", e );
     }
   }
 
