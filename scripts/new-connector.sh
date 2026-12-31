@@ -31,9 +31,9 @@ prefix=$(printf '%s' "$url" | sed -E 's#^(jdbc:[a-z0-9.:_-]*:)//.*#\1#; s#^(jdbc
 
 cp -R "$root/template" "$dst"
 mv "$dst/src/main/connector/__ID__" "$dst/src/main/connector/$id"
-mv "$dst/src/test/java/org/pentaho/helix/connectors/__PKG__" "$dst/src/test/java/org/pentaho/helix/connectors/$pkg"
-mv "$dst/src/test/java/org/pentaho/helix/connectors/$pkg/__CLASS__ConformanceIT.java" \
-   "$dst/src/test/java/org/pentaho/helix/connectors/$pkg/${cls_name}ConformanceIT.java"
+mv "$dst/src/test/java/com/crosswalkdata/helix/connectors/__PKG__" "$dst/src/test/java/com/crosswalkdata/helix/connectors/$pkg"
+mv "$dst/src/test/java/com/crosswalkdata/helix/connectors/$pkg/__CLASS__ConformanceIT.java" \
+   "$dst/src/test/java/com/crosswalkdata/helix/connectors/$pkg/${cls_name}ConformanceIT.java"
 mv "$dst/licenses/__DRIVER_ARTIFACT__-LICENSE.txt" "$dst/licenses/$a-LICENSE.txt"
 export ID="$id" NAME="$name" G="$g" A="$a" V="$v" CLS="$cls" URL="$url" PREFIX="$prefix" PORT="$port" \
   STORY="$story" PKG="$pkg" CLASSN="$cls_name" ABBR="$abbr" LIC="$licence"

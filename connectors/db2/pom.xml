@@ -6,13 +6,13 @@
        package checks run (PackageConformanceIT): CI has no IBM Db2 database. -->
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.pentaho.helix.connectors</groupId>
+    <groupId>com.crosswalkdata.helix.connectors</groupId>
     <artifactId>connector-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-db2</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Helix connector: IBM Db2</name>
 
   <properties>

@@ -6,7 +6,7 @@
   "category": "lakehouse",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.trino.HelixTrinoDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.trino.HelixTrinoDriver",
     "urlTemplate": "jdbc:trino://{host}:{port}/{database}",
     "urlPrefixes": ["jdbc:trino:"],
     "kettleType": "ATHENA",

@@ -6,7 +6,7 @@
   "category": "warehouse",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.clickhouse.HelixClickHouseDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.clickhouse.HelixClickHouseDriver",
     "urlTemplate": "jdbc:clickhouse://{host}:{port}/{database}?jdbc_ignore_unsupported_values=true&clickhouse_setting_send_progress_in_http_headers=1&clickhouse_setting_http_headers_progress_interval_ms=5000",
     "urlPrefixes": [
       "jdbc:clickhouse:"

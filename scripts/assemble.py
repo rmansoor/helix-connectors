@@ -85,7 +85,7 @@ def list_in_sbom(module, jar):
     meta = doc.get("metadata", {}).get("component", {})
     name = jar.stem
     comps = [c for c in doc.get("components", []) if c.get("name") != name]
-    comps.append({"type": "library", "group": meta.get("group", "org.pentaho.helix.connectors"), "name": name,
+    comps.append({"type": "library", "group": meta.get("group", "com.crosswalkdata.helix.connectors"), "name": name,
                   "version": meta.get("version", ""), "description": "Helix's own code in this connector package",
                   "hashes": [{"alg": "SHA-256", "content": hashlib.sha256(jar.read_bytes()).hexdigest()}],
                   "licenses": [{"license": {"id": "Apache-2.0"}}]})

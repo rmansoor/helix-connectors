@@ -6,7 +6,7 @@
   "category": "warehouse",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.snowflake.HelixSnowflakeDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.snowflake.HelixSnowflakeDriver",
     "urlTemplate": "jdbc:snowflake://{host}:{port}/?db={database}",
     "urlPrefixes": ["jdbc:snowflake:"],
     "kettleType": "SNOWFLAKEHV",

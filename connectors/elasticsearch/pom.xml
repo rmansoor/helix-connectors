@@ -7,13 +7,13 @@
        only by hand, with scripts/es-conformance.sh (profile es-conformance). -->
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.pentaho.helix.connectors</groupId>
+    <groupId>com.crosswalkdata.helix.connectors</groupId>
     <artifactId>connector-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-elasticsearch</artifactId>
-  <version>0.1.1-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Helix connector: Elasticsearch</name>
 
   <properties>

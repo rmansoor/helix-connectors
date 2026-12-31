@@ -6,7 +6,7 @@
   "category": "search",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.opensearch.HelixOpenSearchDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.opensearch.HelixOpenSearchDriver",
     "urlTemplate": "jdbc:opensearch://{host}:{port}",
     "urlPrefixes": ["jdbc:opensearch:"],
     "kettleType": "GENERIC",

@@ -5,7 +5,7 @@
   "description": "MongoDB collections as tables: nested fields become columns (address.city), arrays JSON text. Through the MongoDB Java driver (Apache-2.0).",
   "category": "nosql",
   "kind": "native",
-  "native": { "factoryClass": "org.pentaho.helix.connectors.mongodb.MongoConnector" },
+  "native": { "factoryClass": "com.crosswalkdata.helix.connectors.mongodb.MongoConnector" },
   "properties": [
     { "name": "host", "label": "Hosts", "type": "string", "required": true, "group": "basic",
       "help": "One host, or several replica set members separated by commas (host or host:port). With DNS seed list on, the cluster's name, for example cluster0.abcde.mongodb.net." },
