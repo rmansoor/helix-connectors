@@ -43,7 +43,7 @@
     <dependency>
       <groupId>org.pentaho.helix.connectors</groupId>
       <artifactId>connector-duckdb</artifactId>
-      <version>0.1.3-SNAPSHOT</version>
+      <version>0.1.4-SNAPSHOT</version>
       <scope>test</scope>
     </dependency>
     <dependency>
