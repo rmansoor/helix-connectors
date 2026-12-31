@@ -36,8 +36,12 @@ jobs:
         run: |
           bash -n scripts/kit-db.sh scripts/new-connector.sh scripts/iceberg-minio.sh scripts/es-conformance.sh
           python3 -m py_compile scripts/assemble.py scripts/check-licences.py scripts/check-release-deps.py scripts/fetch-duckdb-extensions.py \
-            scripts/assemble-duckdb-extensions.py
+            scripts/assemble-duckdb-extensions.py scripts/connector-versions.py
           python3 scripts/check-release-deps.py --self-test
+          python3 scripts/connector-versions.py --self-test
+      # CWBA-1367: a release moves only the connector's own pom; a module that depends on it must name its version
+      - name: Dependants name the connectors' current versions
+        run: python3 scripts/connector-versions.py check
       - name: Connectors
         id: plan
         run: |

@@ -17,6 +17,10 @@ name: release
 #
 # dry-run: builds, signs and checks the package as a release would, keeps it as the run's artifact, and stops: no
 # commit, tag, push or release.
+#
+# Modules that depend on the connector (scripts/connector-versions.py) are moved to the release version in the release
+# commit and to the next snapshot in the next commit, and the check must pass before the push. After the push, build.yml
+# is started on the branch, because the bot's commits start no workflow of their own (CWBA-1367).
 
 on:
   workflow_dispatch:
@@ -39,6 +43,7 @@ permissions:
   contents: write
   packages: read
   id-token: write
+  actions: write   # to start build.yml on main after the push (CWBA-1367)
 
 concurrency:
   group: release-${{ inputs.connector }}
@@ -241,9 +246,15 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # CWBA-1367: a module that depends on this connector (extensions/duckdb) moves with it, in the same commits, so
+          # the tagged commit builds on its own and main does not break after the bot's push, which starts no CI
+          python3 scripts/connector-versions.py bump "$ID" "$VERSION"
+          python3 scripts/connector-versions.py check
           git commit -qam "$ID $VERSION"
           git tag "$ID/v$VERSION"
           mvn -B -ntp -q -f "connectors/$ID/pom.xml" versions:set -DnewVersion="$NEXT-SNAPSHOT" -DgenerateBackupPoms=false
+          python3 scripts/connector-versions.py bump "$ID" "$NEXT-SNAPSHOT"
+          python3 scripts/connector-versions.py check
           git commit -qam "$ID: $NEXT-SNAPSHOT"
           git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "refs/tags/$ID/v$VERSION"
           prev=$(git tag --list "$ID/v*" --sort=-v:refname | sed -n 2p)
@@ -253,6 +264,10 @@ jobs:
           cp "connectors/$ID/target/bom.json" "$RUNNER_TEMP/$ID-$VERSION-bom.json"
           gh release create "$ID/v$VERSION" "$HPK" "$RUNNER_TEMP/$ID-$VERSION-bom.json" --title "$ID $VERSION" \
             --notes-file notes.md
+          # The push above, made with this run's token, starts no workflow, so nothing would test main after a release.
+          # A workflow_dispatch is the one event the token may start. The release is done: a failure here only warns.
+          gh workflow run build.yml --ref "${GITHUB_REF_NAME}" \
+            || echo "::warning::Could not start build.yml on ${GITHUB_REF_NAME}; run it by hand to test main after this release"
       - name: Stop the databases
         if: ${{ always() && env.DBS != 'none' && env.DBS != '' }}
         run: for db in $DBS; do scripts/kit-db.sh "$db" stop; done
