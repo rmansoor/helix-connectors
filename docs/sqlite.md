@@ -60,6 +60,9 @@ since 1970 when another program stored those. A timestamp with a zone is written
 
 ## Good to know
 
+- **Usable by workers is off for a new connection** (CWBA-1369): a worker opens the file on its own disk, not the
+  server's. An administrator can turn it on where workers share the folder.
+
 - **One writer at a time.** SQLite locks the whole file while it writes. Others wait up to the "wait for a locked file"
   time, then fail with "database is locked".
 - **Native code.** The driver carries SQLite's native library for Linux (x86-64, arm64, and others), Linux with musl,

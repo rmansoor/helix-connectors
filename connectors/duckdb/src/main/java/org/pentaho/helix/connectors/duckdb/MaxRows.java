@@ -25,12 +25,17 @@ final class MaxRows {
   }
 
   static Connection wrap( Connection c ) {
-    return wrap( c, false );
+    return wrap( c, false, null );
   }
 
   /** {@code noAttach}: every ATTACH is refused (a connection with the iceberg extension, CWBA-790). */
   static Connection wrap( Connection c, boolean noAttach ) {
-    return proxy( Connection.class, c, new ConnectionHandler( c, noAttach ) );
+    return wrap( c, noAttach, null );
+  }
+
+  /** {@code paths}: rewrites relative file paths into the files folder (CWBA-1369); null when there is none. */
+  static Connection wrap( Connection c, boolean noAttach, FilePaths.Rewriter paths ) {
+    return proxy( Connection.class, c, new ConnectionHandler( c, noAttach, paths ) );
   }
 
   private static <T> T proxy( Class<T> type, Object target, InvocationHandler h ) {
@@ -60,10 +65,12 @@ final class MaxRows {
   private static final class ConnectionHandler implements InvocationHandler {
     private final Connection target;
     private final boolean noAttach;
+    private final FilePaths.Rewriter paths;
 
-    ConnectionHandler( Connection target, boolean noAttach ) {
+    ConnectionHandler( Connection target, boolean noAttach, FilePaths.Rewriter paths ) {
       this.target = target;
       this.noAttach = noAttach;
+      this.paths = paths;
     }
 
     @Override
@@ -81,43 +88,64 @@ final class MaxRows {
         default -> {
         }
       }
-      guard( m, args, noAttach );
-      Object r = call( target, m, args );
+      Object r;
+      try {
+        r = call( target, m, guard( m, args, noAttach, paths ) );
+      } finally {
+        if ( paths != null && ( m.getName().equals( "close" ) || m.getName().equals( "abort" ) ) ) {
+          paths.close();
+        }
+      }
       if ( r instanceof CallableStatement s ) {
-        return proxy( CallableStatement.class, s, new StatementHandler( s, (Connection) self, noAttach ) );
+        return proxy( CallableStatement.class, s, new StatementHandler( s, (Connection) self, noAttach, paths ) );
       }
       if ( r instanceof PreparedStatement s ) {
-        return proxy( PreparedStatement.class, s, new StatementHandler( s, (Connection) self, noAttach ) );
+        return proxy( PreparedStatement.class, s, new StatementHandler( s, (Connection) self, noAttach, paths ) );
       }
       if ( r instanceof Statement s ) {
-        return proxy( Statement.class, s, new StatementHandler( s, (Connection) self, noAttach ) );
+        return proxy( Statement.class, s, new StatementHandler( s, (Connection) self, noAttach, paths ) );
       }
       return r;
     }
   }
 
-  /** CWBA-790: SQL that makes, changes or drops a secret is refused before DuckDB sees it ({@link SecretGuard}). */
-  static void guard( Method m, Object[] args, boolean noAttach ) throws SQLException {
+  /**
+   * CWBA-790: SQL that makes, changes or drops a secret is refused before DuckDB sees it ({@link SecretGuard}).
+   * CWBA-1369: then its relative file paths are made absolute inside the files folder ({@link FilePaths}). The
+   * arguments to call DuckDB with: {@code args}, or a copy with the rewritten SQL.
+   */
+  static Object[] guard( Method m, Object[] args, boolean noAttach, FilePaths.Rewriter paths ) throws SQLException {
     if ( args != null && args.length > 0 && args[ 0 ] instanceof String sql ) {
       switch ( m.getName() ) {
         case "prepareStatement", "prepareCall", "nativeSQL", "execute", "executeQuery", "executeUpdate",
-          "executeLargeUpdate", "addBatch" -> SecretGuard.check( sql, noAttach );
+          "executeLargeUpdate", "addBatch" -> {
+          SecretGuard.check( sql, noAttach );
+          String out = paths == null ? sql : paths.rewrite( sql );
+          if ( !out.equals( sql ) ) {
+            Object[] copy = args.clone();
+            copy[ 0 ] = out;
+            return copy;
+          }
+        }
         default -> {
         }
       }
     }
+    return args;
   }
 
   private static final class StatementHandler implements InvocationHandler {
     private final Statement target;
     private final Connection connection;
     private final boolean noAttach;
+    private final FilePaths.Rewriter paths;
     private int max;
 
-    StatementHandler( Statement target, Connection connection, boolean noAttach ) {
+    StatementHandler( Statement target, Connection connection, boolean noAttach, FilePaths.Rewriter paths ) {
       this.target = target;
       this.connection = connection;
       this.noAttach = noAttach;
+      this.paths = paths;
     }
 
     @Override
@@ -160,8 +188,7 @@ final class MaxRows {
         default -> {
         }
       }
-      guard( m, args, noAttach );
-      Object r = call( target, m, args );
+      Object r = call( target, m, guard( m, args, noAttach, paths ) );
       if ( r instanceof ResultSet rs ) {
         return proxy( ResultSet.class, rs, new ResultSetHandler( rs, max, (Statement) self ) );
       }

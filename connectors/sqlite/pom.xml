@@ -15,11 +15,27 @@
 
   <properties>
     <connector.id>sqlite</connector.id>
+    <!-- CWBA-1369: workersDefault in connector.json is read from helix-plugin-core 0.5.0 -->
+    <helix-plugin-core.version>0.5.0-SNAPSHOT</helix-plugin-core.version>
     <!-- Category-B licences of unmodified parts the vendor's driver bundles, each recorded in licenses/EXCEPTIONS.md:
     <licence.extra>|EPL-2.0</licence.extra> -->
   </properties>
 
   <dependencies>
+    <dependency>
+      <!-- CWBA-1369: the descriptor reader that knows workersDefault -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- CWBA-1369: the conformance kit at the same version, so it reads workersDefault in connector.json -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>connector-testkit</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
     <dependency>
       <!-- the driver: only with a licence the gate allows (docs/licences.md); else driver.source "customer" -->
       <groupId>org.xerial</groupId>
