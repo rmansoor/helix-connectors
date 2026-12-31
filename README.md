@@ -78,6 +78,12 @@ own `<Db>...ConformanceIT` gated on `KIT_DB_KIND`) and, if it's new, the databas
 - `release.yml` is run by hand and releases one connector. It tags `<id>/vX.Y.Z`, signs the package when the signing
   key is set up, runs the kit on the released package and publishes a GitHub release with the `.hpk` and its SBOM.
   Releases wait for the user's go.
+  A module that depends on the released connector (today `extensions/duckdb`) is moved with it: to the release version
+  in the release commit, to the next snapshot in the next commit (`scripts/connector-versions.py bump`), and the release
+  stops before the push if any dependency names a version that is not the module's own (`... check`). The bot's
+  commits start no workflow, so the release then starts `build.yml` on the branch, and `build.yml` runs the same check on
+  every pull request and push. A release run is refused to touch a dependency that someone set ahead of the release or as
+  a `${property}`: change it by hand.
 
 ## Licence
 
