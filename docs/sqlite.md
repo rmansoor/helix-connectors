@@ -15,11 +15,18 @@ files, and removing the connector keeps them too unless "Remove data too" is cho
 server from its own jar's place, `pentaho-solutions/system/connector-sqlite/connectors/sqlite/lib/`, next to
 `pentaho.xml`. A `connector-sqlite-data` that is a link leading outside `pentaho-solutions/system` is refused.
 
-An administrator can choose another folder, as a full path to an existing folder, in one of two ways. Either wins over
-the default:
+An administrator can choose another folder, as a full path to an existing folder, in one of three ways. The connector
+looks in this order, and the first one set wins:
 
-- the environment variable `HELIX_SQLITE_ROOT`, for example in `tomcat/bin/setenv.sh`;
-- the system property `-Dhelix.sqlite.root=...`.
+1. the system property `-Dhelix.sqlite.root=...`;
+2. the environment variable `HELIX_SQLITE_ROOT`, for example in `tomcat/bin/setenv.sh`;
+3. Administration › Connections and models › Connector data folders (CWBA-1371). This needs no restart: the folder is
+   read each time a connection opens, so connections already open keep their files and new ones use the new folder.
+   Administration shows the folder in use and where it comes from, and says when 1 or 2 wins over it;
+4. otherwise the default above.
+
+Changing the folder doesn't move files. Connections whose files stay in the old folder fail until the files are moved
+or the folder is changed back.
 
 A Tray or Carte worker and the PDI designer have no server folder, so there one of the two must be set ("no SQLite
 folder is set"). A connection a worker may use names a file such as `sales/sales.db`, inside the worker's folder.

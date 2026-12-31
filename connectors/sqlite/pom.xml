@@ -23,11 +23,12 @@
 
   <dependencies>
     <dependency>
-      <!-- CWBA-1369: the descriptor reader that knows workersDefault -->
+      <!-- the SPI's DataFolder (CWBA-1371), from the server at run time, so provided (not in lib/); in tests also the
+           descriptor reader that knows workersDefault (CWBA-1369) -->
       <groupId>org.pentaho.helix</groupId>
       <artifactId>helix-plugin-core</artifactId>
       <version>${helix-plugin-core.version}</version>
-      <scope>test</scope>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <!-- CWBA-1369: the conformance kit at the same version, so it reads workersDefault in connector.json -->

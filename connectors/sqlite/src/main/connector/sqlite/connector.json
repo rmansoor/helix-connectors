@@ -65,7 +65,8 @@
     "sql",
     "test",
     "transactions",
-    "pushdown"
+    "pushdown",
+    "data-folder"
   ],
   "limits": {
     "connectTimeoutSeconds": 15,

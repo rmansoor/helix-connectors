@@ -124,7 +124,8 @@
     "test",
     "transactions",
     "pushdown",
-    "files"
+    "files",
+    "data-folder"
   ],
   "limits": {
     "queryTimeoutSeconds": 3600,

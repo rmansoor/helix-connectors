@@ -34,7 +34,7 @@ import java.util.logging.Logger;
  * <p>Only the settings below reach SQLite; any other property (a user, a password from a form) is dropped. This driver
  * doesn't register itself: the connector registry hands it out.
  */
-public final class HelixSqliteDriver implements Driver {
+public final class HelixSqliteDriver implements Driver, org.pentaho.helix.connector.spi.DataFolder {
 
   public static final String PREFIX = "jdbc:sqlite:";
   public static final String ROOT_PROPERTY = "helix.sqlite.root";
@@ -192,23 +192,55 @@ public final class HelixSqliteDriver implements Driver {
    * Helix server, {@code <system>/}{@value #DEFAULT_FOLDER}, made owner-only when it isn't there (CWBA-1342).
    */
   Path root() throws SQLException {
+    return dataFolder().folder();
+  }
+
+  /**
+   * CWBA-1371: the SQLite folder a new connection uses, and where it comes from. The first one set wins:
+   * {@value #ROOT_PROPERTY}, {@value #ROOT_ENV}, the folder an administrator chose in Administration (read on every
+   * connect, so a change applies to new connections without a restart), else the default.
+   */
+  @Override
+  public InUse dataFolder() throws SQLException {
     String r = config.apply( ROOT_PROPERTY );
+    Source source = Source.PROPERTY;
     if ( r == null || r.isBlank() ) {
       r = config.apply( ROOT_ENV );
+      source = Source.ENVIRONMENT;
     }
     if ( r == null || r.isBlank() ) {
-      return defaultRoot();
+      r = chosenInAdministration().map( Path::toString ).orElse( null );
+      source = Source.ADMINISTRATION;
     }
+    if ( r == null || r.isBlank() ) {
+      return new InUse( defaultRoot(), Source.DEFAULT, ROOT_PROPERTY, ROOT_ENV );
+    }
+    String from = switch ( source ) {
+      case PROPERTY -> "-D" + ROOT_PROPERTY;
+      case ENVIRONMENT -> ROOT_ENV;
+      default -> "the folder chosen in Administration";
+    };
     try {
       Path p = Path.of( r );
       if ( !p.isAbsolute() || !Files.isDirectory( p ) ) {
-        throw new SQLException( "SQLite: the SQLite folder must be an existing folder, given as a full path", "08001" );
+        throw new SQLException( "SQLite: the SQLite folder (" + from + ") must be an existing folder, given as a "
+          + "full path", "08001" );
       }
-      return p.toRealPath();
+      return new InUse( p.toRealPath(), source, ROOT_PROPERTY, ROOT_ENV );
     } catch ( IOException | InvalidPathException e ) {
-      throw new SQLException( "SQLite: the SQLite folder can't be read", "08001", e );
+      throw new SQLException( "SQLite: the SQLite folder (" + from + ") can't be read", "08001", e );
     }
   }
+
+  /** CWBA-1371: the folder chosen in Administration; none outside a Helix server, or on a server without the choice. */
+  private static java.util.Optional<Path> chosenInAdministration() {
+    try {
+      return org.pentaho.helix.connector.spi.DataFolders.chosen( "sqlite" );
+    } catch ( LinkageError olderServer ) {
+      return java.util.Optional.empty();
+    }
+  }
+
 
   /** The default SQLite folder of a Helix server, made when it isn't there. */
   private Path defaultRoot() throws SQLException {
