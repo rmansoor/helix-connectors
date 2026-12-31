@@ -19,7 +19,7 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 MODULE = HERE.parent / "extensions/duckdb"
-PINS = json.loads((HERE.parent / "connectors/duckdb/src/main/resources/org/pentaho/helix/connectors/duckdb/extensions.json")
+PINS = json.loads((HERE.parent / "connectors/duckdb/src/main/resources/com/crosswalkdata/helix/connectors/duckdb/extensions.json")
                   .read_text(encoding="utf-8"))
 
 

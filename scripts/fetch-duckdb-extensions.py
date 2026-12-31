@@ -18,7 +18,7 @@ import sys
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
-PINS = HERE.parent / "connectors/duckdb/src/main/resources/org/pentaho/helix/connectors/duckdb/extensions.json"
+PINS = HERE.parent / "connectors/duckdb/src/main/resources/com/crosswalkdata/helix/connectors/duckdb/extensions.json"
 
 
 def current():
