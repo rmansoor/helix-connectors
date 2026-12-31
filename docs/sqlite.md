@@ -43,6 +43,8 @@ folder is set"). A connection a worker may use names a file such as `sales/sales
 
 - **Leave the folder through links.** The file, its folder and its `-journal`, `-wal` and `-shm` files may not be links
   that lead outside the folder. SQLite writes the journal files next to the database.
+- **A refused database file path** (a full path, `..`, `~`, a link leading out) fails with SQLState `HXP01`, not
+  `08001`, so Helix's **Test connection** says the file must be inside the SQLite folder (CWBA-1407).
 - **Open other database files.** `ATTACH`, and `VACUUM INTO`, which attaches its target, are refused: the attached-databases
   limit is 0, and no SQL or PRAGMA can raise it.
 - **Load native code.** `load_extension()` is off.

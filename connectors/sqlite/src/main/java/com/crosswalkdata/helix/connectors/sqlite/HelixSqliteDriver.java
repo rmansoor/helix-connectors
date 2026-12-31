@@ -46,6 +46,13 @@ public final class HelixSqliteDriver implements Driver, org.pentaho.helix.connec
   public static final String DEFAULT_FOLDER = "connector-sqlite-data";
   /** The connection's database file, relative to the SQLite folder, when the URL is just {@value #PREFIX}. */
   public static final String FILE = "file";
+
+  /**
+   * CWBA-1407: the SQLState of a database file (or files folder) path that is refused: absolute, invalid, climbing out
+   * of the SQLite folder, or a link leading out. Not {@code 08001} ("can't connect"), so the connection test can say
+   * what is wrong. Class HX is implementation-defined; no driver uses it.
+   */
+  public static final String PATH_REFUSED = "HXP01";
   /** The files SQLite keeps next to a database. */
   static final String[] SIDE_FILES = { "-journal", "-wal", "-shm" };
   static final int MAX_BUSY_MILLIS = 600_000;
@@ -141,7 +148,7 @@ public final class HelixSqliteDriver implements Driver, org.pentaho.helix.connec
     }
     for ( String side : SIDE_FILES ) {
       if ( Files.isSymbolicLink( database.resolveSibling( database.getFileName() + side ) ) ) {
-        throw new SQLException( "SQLite: the database file's " + side.substring( 1 ) + " file is a link", "08001" );
+        throw new SQLException( "SQLite: the database file's " + side.substring( 1 ) + " file is a link", PATH_REFUSED );
       }
     }
     return Adapted.wrap( sqlite.connect( PREFIX + database, settings ) );
@@ -280,21 +287,21 @@ public final class HelixSqliteDriver implements Driver, org.pentaho.helix.connec
     if ( r.isEmpty() || r.indexOf( '\0' ) >= 0 || r.contains( "?" ) || r.contains( ";" ) || r.contains( ":" )
       || r.startsWith( "/" ) || r.startsWith( "\\" ) || r.startsWith( "~" ) ) {
       throw new SQLException( "SQLite: the " + what + " must be a path inside the SQLite folder, such as "
-        + "sales/sales.db", "08001" );
+        + "sales/sales.db", PATH_REFUSED );
     }
     Path p;
     try {
       p = root.resolve( r ).normalize();
     } catch ( InvalidPathException e ) {
-      throw new SQLException( "SQLite: the " + what + " isn't a valid path", "08001" );
+      throw new SQLException( "SQLite: the " + what + " isn't a valid path", PATH_REFUSED );
     }
     for ( Path part : root.relativize( p ) ) {
       if ( part.toString().equals( ".." ) ) {
-        throw new SQLException( "SQLite: the " + what + " must stay inside the SQLite folder", "08001" );
+        throw new SQLException( "SQLite: the " + what + " must stay inside the SQLite folder", PATH_REFUSED );
       }
     }
     if ( !p.startsWith( root ) || p.equals( root ) ) {
-      throw new SQLException( "SQLite: the " + what + " must stay inside the SQLite folder", "08001" );
+      throw new SQLException( "SQLite: the " + what + " must stay inside the SQLite folder", PATH_REFUSED );
     }
     return p;
   }
@@ -303,7 +310,7 @@ public final class HelixSqliteDriver implements Driver, org.pentaho.helix.connec
   static void insideReally( Path root, Path p, String what ) throws SQLException {
     try {
       if ( !p.toRealPath().startsWith( root ) ) {
-        throw new SQLException( "SQLite: the " + what + " leads outside the SQLite folder", "08001" );
+        throw new SQLException( "SQLite: the " + what + " leads outside the SQLite folder", PATH_REFUSED );
       }
     } catch ( IOException e ) {
       throw new SQLException( "SQLite: the " + what + " can't be read", "08001", e );

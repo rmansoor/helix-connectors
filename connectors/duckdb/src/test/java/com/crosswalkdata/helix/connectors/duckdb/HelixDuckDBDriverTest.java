@@ -66,10 +66,11 @@ class HelixDuckDBDriverTest {
     for ( String bad : new String[] { "", "/etc/x.duckdb", outside + "/x.duckdb", "../x.duckdb", "a/../../x.duckdb",
       "~/x.duckdb", "md:shared", "s3://b/x.duckdb", "a.duckdb?access_mode=read_write", ":memory:" } ) {
       SQLException e = assertThrows( SQLException.class, () -> open( bad ), bad );
-      assertEquals( "08001", e.getSQLState(), bad );
+      // CWBA-1407: its own state, so the connection test says "path", not "no database answers"
+      assertEquals( HelixDuckDBDriver.PATH_REFUSED, e.getSQLState(), bad );
     }
     Files.createSymbolicLink( root.resolve( "link" ), outside );
-    assertThrows( SQLException.class, () -> open( "link/x.duckdb" ) );
+    assertEquals( HelixDuckDBDriver.PATH_REFUSED, assertThrows( SQLException.class, () -> open( "link/x.duckdb" ) ).getSQLState() );
     assertTrue( Files.notExists( outside.resolve( "x.duckdb" ) ) );
     try ( Connection c = open( "sales/s.duckdb" ) ) {
       assertTrue( c.isValid( 2 ) );

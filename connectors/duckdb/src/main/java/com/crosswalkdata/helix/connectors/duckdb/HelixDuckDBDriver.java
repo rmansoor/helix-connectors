@@ -44,6 +44,13 @@ public final class HelixDuckDBDriver implements Driver, org.pentaho.helix.connec
 
   public static final String PREFIX = "jdbc:duckdb:";
   public static final String ROOT_PROPERTY = "helix.duckdb.root";
+
+  /**
+   * CWBA-1407: the SQLState of a database file (or files folder) path that is refused: absolute, invalid, climbing out
+   * of the DuckDB folder, or a link leading out. Not {@code 08001} ("can't connect"), so the connection test can say
+   * what is wrong. Class HX is implementation-defined; no driver uses it.
+   */
+  public static final String PATH_REFUSED = "HXP01";
   public static final String ROOT_ENV = "HELIX_DUCKDB_ROOT";
   /**
    * The DuckDB folder on a Helix server when neither setting is given (CWBA-1342), in {@code pentaho-solutions/system/}.
@@ -378,21 +385,21 @@ public final class HelixDuckDBDriver implements Driver, org.pentaho.helix.connec
     if ( r.isEmpty() || r.indexOf( '\0' ) >= 0 || r.contains( "?" ) || r.contains( ";" ) || r.contains( ":" )
       || r.startsWith( "/" ) || r.startsWith( "\\" ) || r.startsWith( "~" ) ) {
       throw new SQLException( "DuckDB: the " + what + " must be a path inside the DuckDB folder, such as "
-        + "sales/sales.duckdb", "08001" );
+        + "sales/sales.duckdb", PATH_REFUSED );
     }
     Path p;
     try {
       p = root.resolve( r ).normalize();
     } catch ( InvalidPathException e ) {
-      throw new SQLException( "DuckDB: the " + what + " isn't a valid path", "08001" );
+      throw new SQLException( "DuckDB: the " + what + " isn't a valid path", PATH_REFUSED );
     }
     for ( Path part : root.relativize( p ) ) {
       if ( part.toString().equals( ".." ) ) {
-        throw new SQLException( "DuckDB: the " + what + " must stay inside the DuckDB folder", "08001" );
+        throw new SQLException( "DuckDB: the " + what + " must stay inside the DuckDB folder", PATH_REFUSED );
       }
     }
     if ( !p.startsWith( root ) || p.equals( root ) ) {
-      throw new SQLException( "DuckDB: the " + what + " must stay inside the DuckDB folder", "08001" );
+      throw new SQLException( "DuckDB: the " + what + " must stay inside the DuckDB folder", PATH_REFUSED );
     }
     return p;
   }
@@ -401,7 +408,7 @@ public final class HelixDuckDBDriver implements Driver, org.pentaho.helix.connec
   static void insideReally( Path root, Path p, String what ) throws SQLException {
     try {
       if ( !p.toRealPath().startsWith( root ) ) {
-        throw new SQLException( "DuckDB: the " + what + " leads outside the DuckDB folder", "08001" );
+        throw new SQLException( "DuckDB: the " + what + " leads outside the DuckDB folder", PATH_REFUSED );
       }
     } catch ( IOException e ) {
       throw new SQLException( "DuckDB: the " + what + " can't be read", "08001", e );
