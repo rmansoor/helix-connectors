@@ -21,7 +21,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-GROUP = "org.pentaho.helix.connectors"
+GROUP = "com.crosswalkdata.helix.connectors"
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 DEP = re.compile(r"<dependency>.*?</dependency>", re.S)
 VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)(-SNAPSHOT)?$")
