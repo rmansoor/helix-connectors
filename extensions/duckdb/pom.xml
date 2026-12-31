@@ -43,7 +43,7 @@
     <dependency>
       <groupId>com.crosswalkdata.helix.connectors</groupId>
       <artifactId>connector-duckdb</artifactId>
-      <version>0.1.5-SNAPSHOT</version>
+      <version>0.2.0-SNAPSHOT</version>
       <scope>test</scope>
     </dependency>
     <dependency>
@@ -91,7 +91,7 @@
             <packages.dir>${project.build.directory}/packages</packages.dir>
             <packages.out>${project.build.directory}/hpk</packages.out>
             <packages.version>${packages.version}</packages.version>
-            <pins>${project.basedir}/../../connectors/duckdb/src/main/resources/org/pentaho/helix/connectors/duckdb/extensions.json</pins>
+            <pins>${project.basedir}/../../connectors/duckdb/src/main/resources/com/crosswalkdata/helix/connectors/duckdb/extensions.json</pins>
           </systemPropertyVariables>
         </configuration>
       </plugin>

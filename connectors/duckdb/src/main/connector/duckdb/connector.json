@@ -6,7 +6,7 @@
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.duckdb.HelixDuckDBDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.duckdb.HelixDuckDBDriver",
     "urlTemplate": "jdbc:duckdb:",
     "urlPrefixes": [
       "jdbc:duckdb:"

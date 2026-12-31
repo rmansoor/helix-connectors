@@ -210,7 +210,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
-          r = ET.parse('extensions/duckdb/target/surefire-reports/TEST-org.pentaho.helix.connectors.duckdb.IcebergOnMinioTest.xml').getroot()
+          r = ET.parse('extensions/duckdb/target/surefire-reports/TEST-com.crosswalkdata.helix.connectors.duckdb.IcebergOnMinioTest.xml').getroot()
           assert r.get('tests') == '1' and r.get('skipped') == '0' and r.get('failures') == '0' and r.get('errors') == '0', r.attrib
           print('IcebergOnMinioTest ran and passed')
           PY
