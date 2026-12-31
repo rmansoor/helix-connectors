@@ -24,11 +24,12 @@
 
   <dependencies>
     <dependency>
-      <!-- the descriptor reader (0.5.0: workersDefault) and ServerChoices, for S3EndpointChoicesTest -->
+      <!-- the SPI's FilesFolder (CWBA-1370), from the server at run time, so provided (not in lib/); in tests also the
+           descriptor reader (0.5.0: workersDefault) and ServerChoices, for S3EndpointChoicesTest -->
       <groupId>org.pentaho.helix</groupId>
       <artifactId>helix-plugin-core</artifactId>
       <version>${helix-plugin-core.version}</version>
-      <scope>test</scope>
+      <scope>provided</scope>
     </dependency>
     <dependency>
       <!-- CWBA-1369: the conformance kit at the same version, so it reads workersDefault in connector.json -->

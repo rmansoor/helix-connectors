@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
  * <p>Only the settings below reach DuckDB; any other property (a user, a password from a form) is dropped. This driver
  * doesn't register itself: the connector registry hands it out.
  */
-public final class HelixDuckDBDriver implements Driver {
+public final class HelixDuckDBDriver implements Driver, org.pentaho.helix.connector.spi.FilesFolder {
 
   public static final String PREFIX = "jdbc:duckdb:";
   public static final String ROOT_PROPERTY = "helix.duckdb.root";
@@ -241,13 +241,7 @@ public final class HelixDuckDBDriver implements Driver {
     }
     String files = text( info, "files" );
     if ( files != null ) {
-      Path folder = inside( root, files, "files folder" );
-      try {
-        Files.createDirectories( folder );
-      } catch ( IOException e ) {
-        throw new SQLException( "DuckDB: can't make the files folder", "58030", e );
-      }
-      insideReally( root, folder, "files folder" );
+      Path folder = filesFolder( root, files );
       p.setProperty( "allowed_directories", "['" + folder.toString().replace( "'", "''" ) + "/']" );
     }
     p.setProperty( "temp_directory", database + ".tmp" );
@@ -258,6 +252,32 @@ public final class HelixDuckDBDriver implements Driver {
     p.setProperty( "allow_unsigned_extensions", "false" );
     p.setProperty( "lock_configuration", "true" );
     return p;
+  }
+
+  /**
+   * CWBA-1370: a connection's files folder, for the server's uploads: the same folder, checked the same way, as the
+   * connection's SQL reads and writes (inside the DuckDB folder, made when missing, no link leading outside).
+   */
+  @Override
+  public java.util.Optional<Path> filesFolder( java.util.Map<String, String> settings ) throws SQLException {
+    Properties p = new Properties();
+    String files = settings.get( "files" );
+    if ( files != null ) {
+      p.setProperty( "files", files );
+    }
+    String name = text( p, "files" );
+    return name == null ? java.util.Optional.empty() : java.util.Optional.of( filesFolder( root(), name ) );
+  }
+
+  private static Path filesFolder( Path root, String files ) throws SQLException {
+    Path folder = inside( root, files, "files folder" );
+    try {
+      Files.createDirectories( folder );
+    } catch ( IOException e ) {
+      throw new SQLException( "DuckDB: can't make the files folder", "58030", e );
+    }
+    insideReally( root, folder, "files folder" );
+    return folder;
   }
 
   private static String text( Properties info, String name ) {
