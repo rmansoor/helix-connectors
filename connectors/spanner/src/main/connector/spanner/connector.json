@@ -6,7 +6,7 @@
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.spanner.HelixSpannerDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.spanner.HelixSpannerDriver",
     "urlTemplate": "jdbc:cloudspanner://{host}:{port}/projects/{project}/instances/{instance}/databases/{database}",
     "urlPrefixes": ["jdbc:cloudspanner:"],
     "kettleType": "GENERIC",

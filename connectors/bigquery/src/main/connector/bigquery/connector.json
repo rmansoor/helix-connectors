@@ -5,7 +5,7 @@
   "description": "Google BigQuery: the datasets and tables of one Google Cloud project, signing in with a service account key.",
   "category": "warehouse",
   "kind": "native",
-  "native": { "factoryClass": "org.pentaho.helix.connectors.bigquery.BigQueryConnector" },
+  "native": { "factoryClass": "com.crosswalkdata.helix.connectors.bigquery.BigQueryConnector" },
   "properties": [
     { "name": "project", "label": "Project ID", "type": "string", "required": true, "group": "basic",
       "help": "The Google Cloud project whose datasets are listed and that runs (and pays for) the queries." },

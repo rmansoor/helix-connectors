@@ -15,7 +15,7 @@ import org.pentaho.helix.connector.spi.PortableType;
 import org.pentaho.helix.connector.spi.TableRef;
 import org.pentaho.helix.connector.testkit.Endpoint;
 import org.pentaho.helix.connector.testkit.Fixture;
-import org.pentaho.helix.connectors.kit.JdbcKit;
+import com.crosswalkdata.helix.connectors.kit.JdbcKit;
 
 /**
  * The conformance kit on the CockroachDB connector (CWBA-1244), against the database scripts/kit-db.sh cockroachdb starts:

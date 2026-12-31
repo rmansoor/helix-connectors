@@ -4,7 +4,7 @@
   <!-- Test support every connector module uses with the conformance kit: builds the .hpk from target/ when the
        workflow didn't give one, reads the test database from KIT_DB_*, and sets up fixture tables over JDBC. -->
   <modelVersion>4.0.0</modelVersion>
-  <groupId>org.pentaho.helix.connectors</groupId>
+  <groupId>com.crosswalkdata.helix.connectors</groupId>
   <artifactId>connector-kit-support</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <name>Helix connectors: conformance kit support</name>

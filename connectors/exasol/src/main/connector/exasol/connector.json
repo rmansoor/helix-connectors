@@ -6,7 +6,7 @@
   "category": "database",
   "kind": "jdbc",
   "jdbc": {
-    "driverClass": "org.pentaho.helix.connectors.exasol.HelixExasolDriver",
+    "driverClass": "com.crosswalkdata.helix.connectors.exasol.HelixExasolDriver",
     "urlTemplate": "jdbc:exa:{host}:{port}",
     "urlPrefixes": [
       "jdbc:exa:"

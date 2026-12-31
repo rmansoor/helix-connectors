@@ -6,13 +6,13 @@
        Parquet without any Hadoop jar and without native code (the reviewer's decision of 2026-12-26). -->
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.pentaho.helix.connectors</groupId>
+    <groupId>com.crosswalkdata.helix.connectors</groupId>
     <artifactId>connector-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-files</artifactId>
-  <version>0.1.1-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Helix connector: files in cloud storage</name>
 
   <properties>

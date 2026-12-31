@@ -6,7 +6,7 @@
   "category": "database",
   "kind": "native",
   "native": {
-    "factoryClass": "org.pentaho.helix.connectors.pinot.PinotConnector"
+    "factoryClass": "com.crosswalkdata.helix.connectors.pinot.PinotConnector"
   },
   "properties": [
     {

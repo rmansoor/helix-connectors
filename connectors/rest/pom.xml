@@ -5,13 +5,13 @@
        over the JDK's HTTP client. Its only bundled library is Jackson (Apache-2.0). -->
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.pentaho.helix.connectors</groupId>
+    <groupId>com.crosswalkdata.helix.connectors</groupId>
     <artifactId>connector-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-rest</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Helix connector: REST and OpenAPI</name>
 
   <properties>

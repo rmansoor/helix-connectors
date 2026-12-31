@@ -5,13 +5,13 @@
        (CWBA-772): this package has no driver, and no driver jar is ever committed or packaged. -->
   <modelVersion>4.0.0</modelVersion>
   <parent>
-    <groupId>org.pentaho.helix.connectors</groupId>
+    <groupId>com.crosswalkdata.helix.connectors</groupId>
     <artifactId>connector-parent</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-mysql</artifactId>
-  <version>0.1.2-SNAPSHOT</version>
+  <version>0.2.0-SNAPSHOT</version>
   <name>Helix connector: MySQL</name>
 
   <properties>

@@ -6,7 +6,7 @@
   "category": "api",
   "kind": "native",
   "native": {
-    "factoryClass": "org.pentaho.helix.connectors.rest.RestConnector"
+    "factoryClass": "com.crosswalkdata.helix.connectors.rest.RestConnector"
   },
   "properties": [
     {

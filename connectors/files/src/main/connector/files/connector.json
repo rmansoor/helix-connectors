@@ -6,7 +6,7 @@
   "category": "files",
   "kind": "native",
   "native": {
-    "factoryClass": "org.pentaho.helix.connectors.files.FilesConnector"
+    "factoryClass": "com.crosswalkdata.helix.connectors.files.FilesConnector"
   },
   "properties": [
     {
