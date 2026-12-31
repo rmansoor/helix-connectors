@@ -60,6 +60,8 @@ public final class HelixDuckDBDriver implements Driver {
   private final Function<String, String> config;
   /** This connector's jar, from which the server's {@code system} folder is found; null when it can't be told. */
   private final Supplier<Path> jar;
+  /** CWBA-1369: opens the in-memory DuckDB, with no file access, in which {@link FilePaths} reads SQL. */
+  private final FilePaths.DuckParser.Opener parserDb;
 
   public HelixDuckDBDriver() {
     this( new org.duckdb.DuckDBDriver(), HelixDuckDBDriver::fromSystem );
@@ -73,6 +75,24 @@ public final class HelixDuckDBDriver implements Driver {
     this.duckdb = duckdb;
     this.config = config;
     this.jar = jar;
+    this.parserDb = () -> {
+      Properties p = new Properties();
+      p.setProperty( "enable_external_access", "false" );
+      p.setProperty( "autoload_known_extensions", "false" );
+      p.setProperty( "autoinstall_known_extensions", "false" );
+      p.setProperty( "lock_configuration", "true" );
+      return duckdb.connect( PREFIX, p );
+    };
+  }
+
+  /** The files folder that {@link #settings} allowed, or null when the connection has none. */
+  static Path filesFolder( Properties settings ) {
+    String dirs = settings.getProperty( "allowed_directories" );
+    if ( dirs == null ) {
+      return null;
+    }
+    String folder = dirs.substring( 2, dirs.length() - 2 ).replace( "''", "'" );
+    return Path.of( folder.endsWith( "/" ) ? folder.substring( 0, folder.length() - 1 ) : folder );
   }
 
   /** Where this class was loaded from, or null. */
@@ -144,9 +164,10 @@ public final class HelixDuckDBDriver implements Driver {
       throw new SQLException( "DuckDB: S3 prefixes need the httpfs extension (Extensions: httpfs)", "22023" );
     }
     Properties p = settings( root, database, given );
+    FilePaths.Rewriter paths = FilePaths.forFolder( filesFolder( p ), new FilePaths.DuckParser( parserDb ) );
     if ( extensions.isEmpty() ) {
       Connection c = duckdb.connect( PREFIX + database, p );
-      return c == null ? null : MaxRows.wrap( c );
+      return c == null ? null : MaxRows.wrap( c, false, paths );
     }
     // CWBA-790: the vetted extensions are loaded before the configuration is locked, so the lock moves to the end
     String platform = Extensions.platform( System.getProperty( "os.name" ), System.getProperty( "os.arch" ) );
@@ -159,9 +180,9 @@ public final class HelixDuckDBDriver implements Driver {
       files.add( Extensions.checked( folder, platform, e ) );
     }
     List<String> allowed = new ArrayList<>();
-    String filesFolder = p.getProperty( "allowed_directories" );
+    Path filesFolder = filesFolder( p );
     if ( filesFolder != null ) {
-      allowed.add( filesFolder.substring( 2, filesFolder.length() - 2 ).replace( "''", "'" ) );
+      allowed.add( filesFolder + "/" );
     }
     if ( s3 != null ) {
       allowed.addAll( s3.prefixes() );
@@ -184,7 +205,7 @@ public final class HelixDuckDBDriver implements Driver {
       }
       throw e;
     }
-    return MaxRows.wrap( c, extensions.contains( "iceberg" ) );
+    return MaxRows.wrap( c, extensions.contains( "iceberg" ), paths );
   }
 
   /** The DuckDB settings for a connection: the allowed ones from {@code info}, then the fixed ones. */

@@ -113,6 +113,7 @@
       "label": "No sign-in (a file inside Helix)"
     }
   ],
+  "workersDefault": false,
   "capabilities": [
     "read",
     "write",

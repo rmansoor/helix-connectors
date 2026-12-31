@@ -30,10 +30,42 @@ settings win, a link leading outside is refused, and a worker or the designer st
 | Setting | What |
 |---|---|
 | Database file (`file`) | A path inside the folder, for example `sales/sales.duckdb`. The file is made when it isn't there. Refused: full paths, `..`, `~`, `:` (so no `md:`, `s3:`, `:memory:`), `?` and `;`, and links that lead outside the folder. |
-| Files folder (`files`) | Optional. A folder inside the DuckDB folder whose Parquet, CSV and JSON files the connection's SQL may read and write, for example `SELECT * FROM read_parquet('<folder>/sales/files/*.parquet')`. |
+| Files folder (`files`) | Optional. A folder inside the DuckDB folder whose Parquet, CSV and JSON files the connection's SQL may read and write, by name: `SELECT * FROM read_parquet('orders.parquet')` (see "File names in SQL" below). |
 | Access | `automatic`, or `read_only`. |
 | Memory limit | Default `1GB`. DuckDB's memory is outside Java's heap, so keep it well below the machine's free memory. Larger queries spill to `<file>.tmp` next to the database. |
 | Threads | Default 4, at most 256. |
+
+A new DuckDB connection starts with **Usable by workers** off: a worker opens the file on its own disk, not the
+server's. An administrator can turn it on where workers share the folder (CWBA-1369).
+
+## File names in SQL (CWBA-1369)
+
+With a files folder, a relative name means a file in it:
+
+```sql
+SELECT * FROM read_parquet('orders.parquet');
+SELECT * FROM 'orders.csv';
+SELECT * FROM read_csv(['2026/jan.csv', '2026/feb.csv']);
+SELECT * FROM read_json('logs/*.json');
+COPY (SELECT * FROM t) TO 'out/summary.parquet' (FORMAT parquet);
+COPY t FROM 'more.csv';
+CREATE TABLE t AS FROM 'orders.csv';
+INSERT INTO t SELECT * FROM 'more.csv';
+```
+
+This covers the first argument of `read_parquet`, `parquet_scan`, `read_csv(_auto)`, `read_json(_auto)`,
+`read_ndjson(_auto)`, `read_text`, `read_blob`, `glob`, `parquet_metadata`, `parquet_schema`, `sniff_csv` and the other
+file functions, and `FROM 'file'`. It works in queries and inside `COPY … TO|FROM`, `CREATE … AS`, `INSERT INTO`,
+`PREPARE … AS`, `EXPLAIN`, `DESCRIBE` and `SUMMARIZE`.
+
+- **Only inside the folder.** A name never means a file in the server's working folder. `..` that leaves the folder is
+  refused, and so is a link in the folder that leads outside.
+- **How:** before DuckDB runs a statement, the connector finds these file names with DuckDB's own parser and puts in
+  the full path inside the files folder. Nothing else in the SQL changes. DuckDB's settings can't do this alone in
+  2.0.1: `allowed_directories` checks a name as written, and `file_search_path` would also look in the working folder.
+- **Not covered:** a file name given as a statement parameter (`read_csv(?)`), and statement shapes not listed above.
+  DuckDB refuses a relative name there, as before; use the full path. A message about a missing file shows the full
+  path.
 
 ## What a connection can't do
 

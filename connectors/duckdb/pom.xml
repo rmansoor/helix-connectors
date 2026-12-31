@@ -15,17 +15,25 @@
 
   <properties>
     <connector.id>duckdb</connector.id>
-    <!-- CWBA-1061: the server-choice property type (the S3 endpoint list) is in helix-plugin-core 0.2.0 -->
-    <helix-plugin-core.version>0.2.0-SNAPSHOT</helix-plugin-core.version>
+    <!-- CWBA-1061: the server-choice property type (the S3 endpoint list) is in helix-plugin-core 0.2.0;
+         CWBA-1369: workersDefault in connector.json is read from 0.5.0 -->
+    <helix-plugin-core.version>0.5.0-SNAPSHOT</helix-plugin-core.version>
     <!-- Category-B licences of unmodified parts the vendor's driver bundles, each recorded in licenses/EXCEPTIONS.md:
     <licence.extra>|EPL-2.0</licence.extra> -->
   </properties>
 
   <dependencies>
     <dependency>
-      <!-- 0.2.0's descriptor reader and ServerChoices, for S3EndpointChoicesTest -->
+      <!-- the descriptor reader (0.5.0: workersDefault) and ServerChoices, for S3EndpointChoicesTest -->
       <groupId>org.pentaho.helix</groupId>
       <artifactId>helix-plugin-core</artifactId>
+      <version>${helix-plugin-core.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <!-- CWBA-1369: the conformance kit at the same version, so it reads workersDefault in connector.json -->
+      <groupId>org.pentaho.helix</groupId>
+      <artifactId>connector-testkit</artifactId>
       <version>${helix-plugin-core.version}</version>
       <scope>test</scope>
     </dependency>
