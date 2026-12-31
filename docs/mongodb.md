@@ -60,6 +60,8 @@ once ("Nothing answers on …") instead of after the driver's 30-second server s
   of the document. Values follow the column's MongoDB type: an integer column declared `int` gets Int32, text in an
   ObjectId or UUID column is stored as one, and a JSON column's text is parsed. Writing to a collection with no
   documents and no validator takes any columns.
+  The collection must exist: writing to one that doesn't fails with "There is no collection" (CWBA-1443, live check of
+  2026-12-31). Create it first, for example with `db.createCollection("orders")`.
 - **REPLACE** deletes every document, then inserts. It isn't atomic, so the descriptor doesn't list `transactions`.
 - **UPSERT** updates or inserts one document per row, matched on the key columns: `$set` for the row's values,
   `$unset` for its nulls.

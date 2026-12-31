@@ -29,6 +29,9 @@ The connector's own driver, `HelixDruidDriver`, builds Avatica's URL (`jdbc:avat
   (Avatica's own limit is 3 minutes).
 - **Dates and timestamps:** Avatica won't give or take `java.time` values. The wrapper goes through `java.sql` types,
   with a calendar in the connection's time zone, never the JVM's.
+  Known issue (live check of 2026-12-31, CWBA-1444): in Helix 1.0 previews and datasets, `__time` is shown in the
+  server JVM's time zone, so on a server that doesn't run in UTC the times are off by its offset. Filters on `__time`
+  are right.
 - **Row limits:** Druid ignores `setMaxRows`. A result set stops after the statement's limit.
 - **Types:** every table has `__time` (a timestamp in UTC). Druid also has strings, longs and doubles. It has no
   decimal, date, boolean or binary type.
