@@ -36,7 +36,7 @@ settings win, a link leading outside is refused, and a worker or the designer st
 
 | Setting | What |
 |---|---|
-| Database file (`file`) | A path inside the folder, for example `sales/sales.duckdb`. The file is made when it isn't there. Refused: full paths, `..`, `~`, `:` (so no `md:`, `s3:`, `:memory:`), `?` and `;`, and links that lead outside the folder. |
+| Database file (`file`) | A path inside the folder, for example `sales/sales.duckdb`. The file is made when it isn't there. Refused: full paths, `..`, `~`, `:` (so no `md:`, `s3:`, `:memory:`), `?` and `;`, and links that lead outside the folder. A refused path fails with SQLState `HXP01` (not `08001`), so Helix's **Test connection** says the file must be inside the DuckDB folder (CWBA-1407). |
 | Files folder (`files`) | Optional. A folder inside the DuckDB folder whose Parquet, CSV and JSON files the connection's SQL may read and write, by name: `SELECT * FROM read_parquet('orders.parquet')` (see "File names in SQL" below). People who may change the connection can upload, replace and delete CSV, Parquet and JSON files there from the connection's form in the console (CWBA-1370). |
 | Access | `automatic`, or `read_only`. |
 | Memory limit | Default `1GB`. DuckDB's memory is outside Java's heap, so keep it well below the machine's free memory. Larger queries spill to `<file>.tmp` next to the database. |

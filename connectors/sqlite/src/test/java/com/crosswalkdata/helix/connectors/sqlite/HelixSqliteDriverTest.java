@@ -46,7 +46,9 @@ class HelixSqliteDriverTest {
     Path root = Files.createDirectories( tmp.resolve( "root" ) );
     for ( String bad : new String[] { "/etc/passwd", "../x.db", "a/../../x.db", "~/x.db", ":memory:", "file:x.db",
       "x.db?mode=rwc", "x.db;y", "", "C:\\x.db" } ) {
-      assertThrows( SQLException.class, () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( bad ) ), bad );
+      SQLException e = assertThrows( SQLException.class, () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( bad ) ), bad );
+      // CWBA-1407: its own state, so the connection test says "path", not "no database answers"
+      assertEquals( HelixSqliteDriver.PATH_REFUSED, e.getSQLState(), bad );
     }
   }
 
@@ -57,11 +59,14 @@ class HelixSqliteDriverTest {
     Files.createSymbolicLink( root.resolve( "out" ), outside );
     Files.createSymbolicLink( root.resolve( "x.db" ), outside.resolve( "x.db" ) );
     Files.writeString( outside.resolve( "x.db" ), "" );
-    assertThrows( SQLException.class, () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( "out/a.db" ) ) );
-    assertThrows( SQLException.class, () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( "x.db" ) ) );
+    assertEquals( HelixSqliteDriver.PATH_REFUSED, assertThrows( SQLException.class,
+      () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( "out/a.db" ) ) ).getSQLState() );
+    assertEquals( HelixSqliteDriver.PATH_REFUSED, assertThrows( SQLException.class,
+      () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( "x.db" ) ) ).getSQLState() );
     // a journal link would let SQLite write outside
     Files.createSymbolicLink( root.resolve( "j.db-journal" ), outside.resolve( "j" ) );
-    assertThrows( SQLException.class, () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( "j.db" ) ) );
+    assertEquals( HelixSqliteDriver.PATH_REFUSED, assertThrows( SQLException.class,
+      () -> driver( root ).connect( HelixSqliteDriver.PREFIX, file( "j.db" ) ) ).getSQLState() );
   }
 
   @Test
