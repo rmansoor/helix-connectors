@@ -43,7 +43,7 @@
     <dependency>
       <groupId>com.crosswalkdata.helix.connectors</groupId>
       <artifactId>connector-duckdb</artifactId>
-      <version>0.2.1-SNAPSHOT</version>
+      <version>0.2.1</version>
       <scope>test</scope>
     </dependency>
     <dependency>
