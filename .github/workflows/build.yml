@@ -35,6 +35,39 @@ env:
     -Dmaven.wagon.http.retryHandler.count=3
 
 jobs:
+  # A pull request that touches only documentation (docs/, *.md in the repository root, LICENSES/, LICENSE, NOTICE,
+  # .gitignore) does not need the build (CWDI-608). The connector and DuckDB extension jobs are skipped then, and the "connectors gate" job below still
+  # reports, so it can be a required check (a skipped workflow or job would leave a required check pending). Pushes
+  # and manual runs always build. The "repository" job (fast checks of the scripts and versions) always runs.
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      # A pull request is checked out as its merge commit; its first parent is the base branch, so the diff of the two
+      # is what the pull request changes. Needs contents: read only.
+      - uses: actions/checkout@v5
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ]; then
+            files=$(git diff --name-only HEAD^1 HEAD)
+            echo "$files"
+            # An empty list (for example a merge with no change) builds.
+            if [ -n "$files" ] && ! echo "$files" | grep -qvE '^(docs/|LICENSES/)|^[^/]*\.md$|^(LICENSE|LICENSE\.txt|NOTICE|\.gitignore)$'; then
+              code=false
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "build needed: $code" >> "$GITHUB_STEP_SUMMARY"
+
   # No jar is ever committed, and the scripts' own checks hold.
   repository:
     runs-on: ubuntu-latest
@@ -78,8 +111,8 @@ jobs:
       any: ${{ steps.plan.outputs.any }}
 
   connector:
-    needs: repository
-    if: ${{ needs.repository.outputs.any == 'true' }}
+    needs: [repository, changes]
+    if: ${{ needs.repository.outputs.any == 'true' && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -190,7 +223,8 @@ jobs:
   # an Iceberg table on MinIO, written by PyIceberg (scripts/iceberg-minio.sh), with that platform's package. Packages
   # are artifacts only: nothing is released here.
   duckdb-extensions:
-    needs: repository
+    needs: [repository, changes]
+    if: ${{ needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -256,3 +290,31 @@ jobs:
             extensions/duckdb/target/surefire-reports/
           retention-days: 14
           if-no-files-found: warn
+
+  # The one check to require in branch protection: green when the repository checks passed and the connector and DuckDB
+  # extension jobs passed or were skipped because only documentation changed (or no connector has a ci.json). Red when one
+  # failed or was cancelled, or when the change detection failed.
+  gate:
+    name: connectors gate
+    if: always()
+    needs: [changes, repository, connector, duckdb-extensions]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          CODE: ${{ needs.changes.outputs.code }}
+          ANY: ${{ needs.repository.outputs.any }}
+          CHANGES: ${{ needs.changes.result }}
+          REPOSITORY: ${{ needs.repository.result }}
+          CONNECTOR: ${{ needs.connector.result }}
+          DUCKDB: ${{ needs.duckdb-extensions.result }}
+        run: |
+          echo "changes=$CHANGES code=$CODE repository=$REPOSITORY connector=$CONNECTOR duckdb-extensions=$DUCKDB"
+          [ "$CHANGES" = success ] || { echo "::error::Change detection failed."; exit 1; }
+          [ "$REPOSITORY" = success ] || { echo "::error::The repository job is $REPOSITORY."; exit 1; }
+          if [ "$CODE" = true ]; then
+            [ "$DUCKDB" = success ] || { echo "::error::The duckdb-extensions job is $DUCKDB."; exit 1; }
+            if [ "$ANY" = true ]; then
+              [ "$CONNECTOR" = success ] || { echo "::error::The connector jobs are $CONNECTOR."; exit 1; }
+            fi
+          fi
