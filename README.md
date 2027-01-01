@@ -89,3 +89,5 @@ own `<Db>...ConformanceIT` gated on `KIT_DB_KIND`) and, if it's new, the databas
 
 The code in this repository is Apache-2.0 ([LICENSE](LICENSE)). Each package carries the licence texts of the
 third-party jars it bundles in `connectors/<id>/licenses/`.
+
+<!-- CWDI-608 probe: docs-only change, do not merge -->
