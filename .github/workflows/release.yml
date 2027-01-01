@@ -20,7 +20,8 @@ name: release
 #
 # Modules that depend on the connector (scripts/connector-versions.py) are moved to the release version in the release
 # commit and to the next snapshot in the next commit, and the check must pass before the push. After the push, build.yml
-# is started on the branch, because the bot's commits start no workflow of their own (CWBA-1367).
+# is started on the branch, because the bot's commits start no workflow of their own (CWBA-1367), with 3 tries
+# (CWBA-1438); if none works the job fails and its summary says to dispatch build.yml by hand (the release is done).
 
 on:
   workflow_dispatch:
@@ -265,9 +266,10 @@ jobs:
           gh release create "$ID/v$VERSION" "$HPK" "$RUNNER_TEMP/$ID-$VERSION-bom.json" --title "$ID $VERSION" \
             --notes-file notes.md
           # The push above, made with this run's token, starts no workflow, so nothing would test main after a release.
-          # A workflow_dispatch is the one event the token may start. The release is done: a failure here only warns.
-          gh workflow run build.yml --ref "${GITHUB_REF_NAME}" \
-            || echo "::warning::Could not start build.yml on ${GITHUB_REF_NAME}; run it by hand to test main after this release"
+          # A workflow_dispatch is the one event the token may start. It is tried 3 times, with a wait between (one call got
+          # an HTTP 500, CWBA-1438). The tag and the release exist by then, so if all fail the job fails and its summary
+          # tells the operator to dispatch build.yml by hand (this step is last, so nothing after it is skipped).
+          scripts/dispatch-build.sh "${GITHUB_REF_NAME}" "$ID" "$VERSION"
       - name: Stop the databases
         if: ${{ always() && env.DBS != 'none' && env.DBS != '' }}
         run: for db in $DBS; do scripts/kit-db.sh "$db" stop; done
