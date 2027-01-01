@@ -20,6 +20,20 @@ concurrency:
   group: helix-connectors-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Maven Central answers HTTP 429 now and then (CWBA-1437: main failed twice on google-cloud-bigquery-jdbc). Every mvn
+# call retries a refused or failed download 3 times, waiting (and obeying Retry-After) before each retry:
+#  - aether.transport.http.*: Maven's resolver. Resolver 1.9.16 and later (Maven 3.9.7 and later) retries HTTP 429, 502,
+#    503 and 504 with a growing wait; earlier ones retry connection errors only
+#  - maven.wagon.http.retryHandler.count: the same for the wagon transport, in case a plugin uses it
+# MAVEN_ARGS is read by Maven 3.9 and later.
+env:
+  MAVEN_ARGS: >-
+    -Daether.transport.http.retryHandler.count=3
+    -Daether.transport.http.retryHandler.serviceUnavailable=429,502,503,504
+    -Daether.transport.http.retryHandler.interval=10000
+    -Daether.transport.http.retryHandler.intervalMax=60000
+    -Dmaven.wagon.http.retryHandler.count=3
+
 jobs:
   # No jar is ever committed, and the scripts' own checks hold.
   repository:
@@ -81,7 +95,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
+      # The Maven repository is cached by hand (not setup-java's cache: maven) so a miss on a changed pom still restores the
+      # nearest older cache, and the run downloads less from Central (CWBA-1437).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-${{ matrix.id }}-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-${{ matrix.id }}-
+            maven-${{ runner.os }}-
       - name: Write Maven settings
         run: |
           mkdir -p ~/.m2
@@ -180,7 +202,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
+      # The Maven repository is cached by hand (not setup-java's cache: maven) so a miss on a changed pom still restores the
+      # nearest older cache, and the run downloads less from Central (CWBA-1437).
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-${{ runner.os }}-duckdb-extensions-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            maven-${{ runner.os }}-duckdb-extensions-
+            maven-${{ runner.os }}-
       - name: Write Maven settings
         run: |
           mkdir -p ~/.m2
