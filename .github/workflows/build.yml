@@ -41,6 +41,8 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0   # with the release tags, for the tag check below
       - name: No jars in the repository
         run: |
           if git ls-files | grep -iE '\.(jar|zip|hpk)$'; then
@@ -56,6 +58,12 @@ jobs:
       # CWBA-1367: a release moves only the connector's own pom; a module that depends on it must name its version
       - name: Dependants name the connectors' current versions
         run: python3 scripts/connector-versions.py check
+      # CWDI-609: a release tag <family>/vX.Y.Z names the version the connector's pom has at the tagged commit (the pom is the
+      # source of truth; no version file, no new tag format)
+      - name: Release tags name the connectors' pom versions
+        run: |
+          python3 scripts/check-release-tags.py --self-test
+          python3 scripts/check-release-tags.py
       - name: Connectors
         id: plan
         run: |
