@@ -10,7 +10,7 @@
     <relativePath>../../connector-parent/pom.xml</relativePath>
   </parent>
   <artifactId>connector-duckdb</artifactId>
-  <version>0.2.1</version>
+  <version>0.2.2-SNAPSHOT</version>
   <name>Helix connector: DuckDB</name>
 
   <properties>
